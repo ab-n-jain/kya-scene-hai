@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 // Each run gets its own schema, dropped afterwards. DATABASE_URL is never used.
-const schema = (process.env.SCENE_TEST_SCHEMA ??= "scene_test_" + Date.now());
+const schema = (process.env.SCENE_TEST_SCHEMA ??=
+  "scene_test_" + Date.now() + "_" + process.pid);
 const url = new URL(
   process.env.TEST_DATABASE_URL ||
     "postgres://scene:scene@127.0.0.1:5432/scene",

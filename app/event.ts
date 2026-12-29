@@ -24,8 +24,50 @@ export function isMapsLink(value: string) {
     return false;
   }
 }
+export function isSwiggyLink(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      (/^([a-z0-9-]+\.)*swiggy\.com$/.test(url.hostname) ||
+        url.hostname === "swiggy.onelink.me")
+    );
+  } catch {
+    return false;
+  }
+}
+// Share buttons often copy a whole message, so pick the link out of it.
+export const findLink = (text: string) => text.match(/https:\/\/\S+/)?.[0];
 export const options = ["Going", "Maybe", "Can't make it"] as const;
+export const prompts = {
+  food: "Food preference",
+  drink: "What are you drinking?",
+  diet: "Any dietary restrictions?",
+  song: "Suggest a song",
+  note: "Message for the host",
+};
+export type Question = keyof typeof prompts;
+export const noQuestions = {
+  food: { on: false, options: [""] },
+  drink: { on: false, options: [""] },
+  diet: { on: false },
+  song: { on: false },
+  note: { on: false },
+};
+export type Questions = typeof noQuestions;
+export const MAX_OPTIONS = 12;
+export type Answers = {
+  food?: string[];
+  drink?: string[];
+  diet?: string;
+  song?: string;
+  note?: string;
+};
 export type Reply = {
+  answers: Answers;
   name: string;
   phone: string;
   answer: (typeof options)[number];
@@ -44,7 +86,18 @@ export const blank = {
   message: "",
   capacity: 40,
   mapsUrl: "",
+  swiggyUrl: "",
+  // A saved poster's ID, a new JPEG data URL waiting to be saved, or empty.
+  poster: "",
+  questions: noQuestions,
 };
+export const POSTER_BYTES = 1_000_000;
+export const posterUrl = (poster: string) =>
+  !poster
+    ? "/cheers.png"
+    : poster.startsWith("data:")
+      ? poster
+      : "/api/poster/" + poster;
 export type Draft = typeof blank;
 export type Hosted = Draft & {
   id: string;
@@ -82,6 +135,9 @@ export function invitation(d: Draft, id: string) {
     message: d.message,
     capacity: d.capacity,
     mapsUrl: d.mapsUrl || "",
+    swiggyUrl: d.swiggyUrl || "",
+    poster: d.poster || "",
+    questions: { ...noQuestions, ...d.questions },
     start,
     end: d.until
       ? instant(d.until)
@@ -98,6 +154,9 @@ export const sample = {
   deadline: event.start,
   deadlineText: "16 Jan, 8 PM IST",
   mapsUrl: "",
+  swiggyUrl: "",
+  poster: "",
+  questions: noQuestions,
   message:
     "Good food, questionable dance moves and my favourite people under one roof. Bring a friend!",
 };

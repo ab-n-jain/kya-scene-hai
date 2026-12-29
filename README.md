@@ -31,6 +31,18 @@ Use fictional data. Create a scene and save a private draft with just a title. T
 
 To try guest access, open the invitation in a separate browser profile. Refresh the host guest list to see changes. Cancelling replaces the invitation with a notice. Deleting permanently removes the event and its RSVPs.
 
+## Guest questions
+
+The scene editor has two pages: details, then guest questions. Hosts can switch on food preference, drinks, dietary restrictions, a song suggestion and a message for the host. Food and drinks use the host's own options, up to 12 each. Guests pick one food option and any number of drinks. All answers are optional and only the host sees them, in the guest list. Guests who can't make it are only offered the message. Switching a question off hides it from new replies and keeps answers already given.
+
+## Swiggy address
+
+Hosts can paste a shared address link from Swiggy. Guests then see an **Open address in Swiggy** button on the invitation. Links on swiggy.com and swiggy.onelink.me are accepted. Extend isSwiggyLink in app/event.ts if Swiggy uses another domain. Anyone with the invitation link can open it.
+
+## Posters
+
+Hosts can upload a poster while creating or editing a scene. It replaces the default artwork on the invitation, pass and dashboard. The browser shrinks it to a JPEG under 1 MB, which also strips photo metadata such as location. Posters are stored in Postgres, so they count towards the database's storage limit. Deleting a scene or replacing its poster deletes the old file. Run `npm run db:setup` after updating an existing local database.
+
 ## Data
 
 Records live in the Postgres database at DATABASE_URL. Replies saved by earlier versions in .data/scene.sqlite are not imported. A guest who clears cookies before registering cannot reclaim a reply by phone alone. Signing in rotates the session, so only the latest login stays active. Session cookies expire after 30 days.

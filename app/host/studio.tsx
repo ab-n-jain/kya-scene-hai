@@ -1,14 +1,22 @@
 "use client";
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, useRef, FormEvent } from "react";
 import {
   isMapsLink,
+  isSwiggyLink,
+  findLink,
   blank,
   Hosted,
   Draft,
   display,
   instant,
   options,
+  posterUrl,
+  prompts,
+  MAX_OPTIONS,
+  Question,
 } from "../event";
+import { preparePoster } from "../poster";
+import Questions from "../Questions";
 import {
   Plus,
   ArrowRight,
@@ -21,6 +29,9 @@ import {
   Pencil,
   Users,
   Trash2,
+  ImagePlus,
+  Bike,
+  X,
 } from "lucide-react";
 import "./studio.css";
 
@@ -46,6 +57,7 @@ export default function Studio() {
   const current = events.find((e) => e.id === id);
   const [draft, edit] = useState<Draft | null>(null);
   const [showEnd, setShowEnd] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [recovering, recover] = useState(false);
   const [visiblePassword, reveal] = useState(false);
   const [signup, toggle] = useState(false);
@@ -56,14 +68,18 @@ export default function Studio() {
   const [note, notice] = useState("");
   const [loading, wait] = useState(true);
   const [busy, lock] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   // Keep unfinished drafts in this tab only. Published edits require explicit saving.
   const recoveryKey = account ? "scene-unsaved-" + account.phone : "";
   useEffect(() => {
     if (!recoveryKey || !draft || current?.status === "published") return;
     try {
-      sessionStorage.setItem(recoveryKey, JSON.stringify({ id, draft }));
+      sessionStorage.setItem(
+        recoveryKey,
+        JSON.stringify({ id, draft, asking }),
+      );
     } catch {}
-  }, [draft, id, recoveryKey, current]);
+  }, [draft, id, asking, recoveryKey, current]);
   function forget() {
     try {
       sessionStorage.removeItem(recoveryKey);
@@ -72,6 +88,7 @@ export default function Studio() {
   function reset() {
     select("");
     edit(null);
+    setAsking(false);
     tab("All");
     find("");
     filterBy("");
@@ -133,6 +150,7 @@ export default function Studio() {
             select(saved.id);
             edit({ ...blank, ...saved.draft });
             setShowEnd(Boolean(saved.draft.until));
+            setAsking(Boolean(saved.asking));
             notice("Restored your unfinished draft from this tab.");
           }
         } catch {}
@@ -166,6 +184,21 @@ export default function Studio() {
       action: recovering ? "recover" : signup ? "register" : "login",
     });
   }
+  async function pickPoster(file?: File) {
+    if (!file) return;
+    lock(true);
+    warn("");
+    notice("");
+    try {
+      const poster = await preparePoster(file);
+      edit((d) => d && { ...d, poster });
+      notice("Poster added. Save or publish to keep it.");
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
   function save(manage: string) {
     if (
       (manage === "cancel" || manage === "delete") &&
@@ -187,10 +220,87 @@ export default function Studio() {
     for (const key of Object.keys(blank))
       Object.assign(details, { [key]: d[key as keyof Draft] });
     edit(details);
+    setAsking(false);
     setShowEnd(Boolean(details.until));
     warn("");
     notice("");
     window.scrollTo(0, 0);
+  }
+  function turn(next: boolean) {
+    warn("");
+    notice("");
+    if (next && draft) {
+      if (
+        ![draft.title, draft.host, draft.when, draft.venue, draft.city].every(
+          (v) => v.trim(),
+        )
+      )
+        return warn(
+          "Add a name, host, start time, venue and city first, or save a draft.",
+        );
+      if (showEnd && !draft.until)
+        return warn("Choose an end time or switch it off.");
+    }
+    setAsking(next);
+    window.scrollTo(0, 0);
+  }
+  function ask(key: Question, value: { on?: boolean; options?: string[] }) {
+    if (!draft) return;
+    const questions = draft.questions;
+    edit({
+      ...draft,
+      questions: { ...questions, [key]: { ...questions[key], ...value } },
+    });
+  }
+  function choices(key: "food" | "drink") {
+    // Saving removes blank options, so always offer at least one field.
+    const saved = draft!.questions[key].options;
+    const list = saved.length ? saved : [""];
+    return (
+      <div className="choices">
+        {list.map((option, i) => (
+          <div className="choice" key={i}>
+            <input
+              aria-label={prompts[key] + " option " + (i + 1)}
+              autoFocus={i > 0 && !option}
+              maxLength={40}
+              placeholder={
+                key === "food" ? "e.g. Vegetarian" : "e.g. Mocktails"
+              }
+              value={option}
+              onChange={(e) =>
+                ask(key, {
+                  options: list.map((o, n) => (n === i ? e.target.value : o)),
+                })
+              }
+            />
+            {list.length > 1 && (
+              <button
+                type="button"
+                className="round"
+                aria-label={"Remove option " + (i + 1)}
+                onClick={() =>
+                  ask(key, { options: list.filter((_, n) => n !== i) })
+                }
+              >
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        ))}
+        {list.length < MAX_OPTIONS && (
+          <button
+            type="button"
+            className="round"
+            aria-label={"Add an option to " + prompts[key]}
+            title="Add option"
+            onClick={() => ask(key, { options: [...list, ""] })}
+          >
+            <Plus size={20} />
+          </button>
+        )}
+      </div>
+    );
   }
   const feedback = (
     <>
@@ -207,7 +317,7 @@ export default function Studio() {
         .includes(search.trim().toLowerCase()),
   );
   function field(
-    key: Exclude<keyof Draft, "message">,
+    key: Exclude<keyof Draft, "message" | "poster" | "questions">,
     label: string,
     type = "text",
     placeholder = "",
@@ -221,7 +331,14 @@ export default function Studio() {
           value={draft[key] || ""}
           min={type === "number" ? 1 : undefined}
           max={type === "number" ? 10000 : undefined}
-          maxLength={key === "mapsUrl" ? 4096 : 100}
+          maxLength={type === "url" ? 4096 : 100}
+          onPaste={(e) => {
+            const link =
+              type === "url" && findLink(e.clipboardData.getData("text"));
+            if (!link) return;
+            e.preventDefault();
+            edit({ ...draft, [key]: link });
+          }}
           placeholder={placeholder}
           onChange={(e) =>
             edit({
@@ -414,120 +531,264 @@ export default function Studio() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  save("publish");
+                  if (asking) save("publish");
+                  else turn(true);
                 }}
               >
-                <h1>{id ? "Edit scene" : "Create a scene"}</h1>
+                <h1>
+                  {asking
+                    ? "Guest questions"
+                    : id
+                      ? "Edit scene"
+                      : "Create a scene"}
+                </h1>
+                <p className="hint step">Page {asking ? 2 : 1} of 2</p>
                 <a className="jump" href="#preview">
                   See preview ↓
                 </a>
-                {field("title", "Party name", "text", "Saturday Night Social")}
-                {field("host", "Hosted by")}
-                {field("when", "Starts (IST)", "datetime-local")}
-                <label className="end-toggle">
-                  Add end time
-                  <input
-                    role="switch"
-                    type="checkbox"
-                    checked={showEnd}
-                    onChange={(e) => {
-                      setShowEnd(e.target.checked);
-                      warn("");
-                      if (!e.target.checked) edit({ ...draft, until: "" });
-                    }}
-                  />
-                </label>
-                {showEnd && field("until", "Ends (IST)", "datetime-local")}
-                <div className="pair">
-                  {field("venue", "Venue or address", "text", "The Loft")}
-                  {field("city", "City", "text", "Mumbai")}
-                </div>
-                {field(
-                  "mapsUrl",
-                  "Google Maps link (optional)",
-                  "url",
-                  "https://maps.app.goo.gl/…",
+                {asking ? (
+                  <>
+                    <p className="hint">
+                      Switch on what you want to ask. Guests see it when they
+                      RSVP, and every answer is optional.
+                    </p>
+                    {(Object.keys(prompts) as Question[]).map((key) => (
+                      <div className="ask" key={key}>
+                        <label className="end-toggle">
+                          <span>
+                            {prompts[key]}
+                            {key !== "food" && key !== "drink" && (
+                              <small>Guests type their own answer</small>
+                            )}
+                          </span>
+                          <input
+                            role="switch"
+                            type="checkbox"
+                            aria-label={prompts[key]}
+                            checked={draft.questions[key].on}
+                            onChange={(e) => ask(key, { on: e.target.checked })}
+                          />
+                        </label>
+                        {(key === "food" || key === "drink") &&
+                          draft.questions[key].on &&
+                          choices(key)}
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <>
+                    {field(
+                      "title",
+                      "Party name",
+                      "text",
+                      "Saturday Night Social",
+                    )}
+                    <div className="poster-tools">
+                      <input
+                        ref={picker}
+                        hidden
+                        type="file"
+                        accept="image/*"
+                        aria-label="Poster image"
+                        onChange={(e) => {
+                          pickPoster(e.target.files?.[0]);
+                          // Lets the same file be picked again after removing it.
+                          e.target.value = "";
+                        }}
+                      />
+                      {draft.poster && (
+                        <img src={posterUrl(draft.poster)} alt="" />
+                      )}
+                      <button
+                        type="button"
+                        className="share"
+                        disabled={busy}
+                        onClick={() => picker.current?.click()}
+                      >
+                        <ImagePlus size={17} />
+                        {draft.poster ? "Change poster" : "Upload poster"}
+                      </button>
+                      {draft.poster && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            edit({ ...draft, poster: "" });
+                            notice("");
+                          }}
+                        >
+                          Remove poster
+                        </button>
+                      )}
+                    </div>
+                    {field("host", "Hosted by")}
+                    {field("when", "Starts (IST)", "datetime-local")}
+                    <label className="end-toggle">
+                      Add end time
+                      <input
+                        role="switch"
+                        type="checkbox"
+                        checked={showEnd}
+                        onChange={(e) => {
+                          setShowEnd(e.target.checked);
+                          warn("");
+                          if (!e.target.checked) edit({ ...draft, until: "" });
+                        }}
+                      />
+                    </label>
+                    {showEnd && field("until", "Ends (IST)", "datetime-local")}
+                    <div className="pair">
+                      {field("venue", "Venue or address", "text", "The Loft")}
+                      {field("city", "City", "text", "Mumbai")}
+                    </div>
+                    {field(
+                      "mapsUrl",
+                      "Google Maps link (optional)",
+                      "url",
+                      "https://maps.app.goo.gl/…",
+                    )}
+                    {draft.mapsUrl && !isMapsLink(draft.mapsUrl.trim()) && (
+                      <small role="alert">
+                        Use a link copied from Google Maps.
+                      </small>
+                    )}
+                    {field(
+                      "swiggyUrl",
+                      "Swiggy address link (optional)",
+                      "url",
+                      "Paste from Swiggy",
+                    )}
+                    {draft.swiggyUrl &&
+                      !isSwiggyLink(draft.swiggyUrl.trim()) && (
+                        <small role="alert">
+                          Use a link shared from Swiggy.
+                        </small>
+                      )}
+                    <p className="hint">
+                      In Swiggy, open your saved addresses, share the party
+                      address and paste it here. Guests get a button to order
+                      food to it.
+                    </p>
+                    <label>
+                      Note to guests
+                      <textarea
+                        rows={3}
+                        placeholder="What should your friends know?"
+                        maxLength={1000}
+                        value={draft.message}
+                        onChange={(e) =>
+                          edit({ ...draft, message: e.target.value })
+                        }
+                      />
+                    </label>
+                    <h2>RSVP settings</h2>
+                    {field("capacity", "Capacity", "number")}
+                    {field(
+                      "deadline",
+                      "RSVP deadline (defaults to start, IST)",
+                      "datetime-local",
+                    )}
+                    <p className="hint">
+                      Guests can share the invite. Each person RSVPs separately.
+                    </p>
+                    <p className="hint">
+                      Anyone with access to the invitation link can see the
+                      address. Only you can see the guest list.
+                    </p>
+                  </>
                 )}
-                {draft.mapsUrl && !isMapsLink(draft.mapsUrl.trim()) && (
-                  <small role="alert">
-                    Use a link copied from Google Maps.
-                  </small>
-                )}
-                <label>
-                  Note to guests
-                  <textarea
-                    rows={3}
-                    placeholder="What should your friends know?"
-                    maxLength={500}
-                    value={draft.message}
-                    onChange={(e) =>
-                      edit({ ...draft, message: e.target.value })
-                    }
-                  />
-                </label>
-                <h2>RSVP settings</h2>
-                {field("capacity", "Capacity", "number")}
-                {field(
-                  "deadline",
-                  "RSVP deadline (defaults to start, IST)",
-                  "datetime-local",
-                )}
-                <p className="hint">
-                  Guests can share the invite. Each person RSVPs separately.
-                </p>
-                <p className="hint">
-                  Anyone with access to the invitation link can see the address.
-                  Only you can see the guest list.
-                </p>
                 {feedback}
                 <div className="controls">
-                  {current?.status !== "published" && (
+                  {asking && (
                     <button
                       disabled={busy}
                       type="button"
                       className="share"
-                      onClick={() => save("draft")}
+                      onClick={() => turn(false)}
                     >
-                      Save draft
+                      <ArrowLeft size={18} />
+                      Back
+                    </button>
+                  )}
+                  {(current?.status !== "published" || !asking) && (
+                    <button
+                      disabled={busy}
+                      type="button"
+                      className="share"
+                      onClick={() =>
+                        save(
+                          current?.status === "published" ? "publish" : "draft",
+                        )
+                      }
+                    >
+                      {current?.status === "published"
+                        ? "Save changes"
+                        : "Save draft"}
                     </button>
                   )}
                   <button className="primary" disabled={busy}>
-                    {current?.status === "published"
-                      ? "Save changes"
-                      : "Publish invite"}
+                    {!asking
+                      ? "Next"
+                      : current?.status === "published"
+                        ? "Save changes"
+                        : "Publish invite"}
                     <ArrowRight size={19} />
                   </button>
                 </div>
               </form>
               <aside id="preview">
                 <div className="script">Live preview</div>
-                <div className="paper">
-                  <img src="/cheers.png" alt="" />
-                  <h2>{draft.title || "Your party"}</h2>
-                  Hosted by {draft.host || "you"}
-                  <p>
-                    <CalendarDays size={17} />{" "}
-                    {display(draft.when, true) || "Date to come"} IST
-                    {draft.until &&
-                      " to " + display(draft.until, true) + " IST"}
-                  </p>
-                  <p>
-                    <MapPin size={17} />{" "}
-                    {[draft.venue, draft.city].filter(Boolean).join(", ") ||
-                      "Location to come"}
-                  </p>
-                  {isMapsLink(draft.mapsUrl) && (
-                    <a
-                      className="map-test"
-                      href={draft.mapsUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open Google Maps <ExternalLink size={14} />
-                    </a>
-                  )}
-                  <div>{draft.message}</div>
-                </div>
+                {asking ? (
+                  <div className="paper asked" inert>
+                    {Object.values(draft.questions).some((q) => q.on) ? (
+                      <Questions
+                        questions={draft.questions}
+                        answers={{}}
+                        change={() => {}}
+                      />
+                    ) : (
+                      "Questions you switch on appear here."
+                    )}
+                  </div>
+                ) : (
+                  <div className="paper">
+                    <img src={posterUrl(draft.poster)} alt="" />
+                    <h2>{draft.title || "Your party"}</h2>
+                    Hosted by {draft.host || "you"}
+                    <p>
+                      <CalendarDays size={17} />{" "}
+                      {display(draft.when, true) || "Date to come"} IST
+                      {draft.until &&
+                        " to " + display(draft.until, true) + " IST"}
+                    </p>
+                    <p>
+                      <MapPin size={17} />{" "}
+                      {[draft.venue, draft.city].filter(Boolean).join(", ") ||
+                        "Location to come"}
+                    </p>
+                    {isMapsLink(draft.mapsUrl) && (
+                      <a
+                        className="map-test"
+                        href={draft.mapsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open Google Maps <ExternalLink size={14} />
+                      </a>
+                    )}
+                    {isSwiggyLink(draft.swiggyUrl) && (
+                      <a
+                        className="map-test"
+                        href={draft.swiggyUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Bike size={16} /> Open address in Swiggy
+                      </a>
+                    )}
+                    <div>{draft.message}</div>
+                  </div>
+                )}
                 <a className="jump" href="#edit">
                   Back to details ↑
                 </a>
@@ -541,7 +802,7 @@ export default function Studio() {
               My scenes
             </button>
             <div className="summary">
-              <img src="/cheers.png" alt="" />
+              <img src={posterUrl(current.poster)} alt="" />
               <div>
                 <div className="script">
                   {state(current) === "Drafts" ? "Draft" : state(current)}
@@ -663,6 +924,17 @@ export default function Studio() {
                             Invited by {g.invitedBy}
                           </div>
                         )}
+                        {(Object.keys(prompts) as Question[]).map((key) => {
+                          const said = g.answers[key];
+                          return (
+                            said && (
+                              <div className="inviter" key={key}>
+                                <b>{prompts[key]}</b>{" "}
+                                {Array.isArray(said) ? said.join(", ") : said}
+                              </div>
+                            )
+                          );
+                        })}
                       </div>
                       {g.answer}
                     </div>
@@ -728,7 +1000,7 @@ export default function Studio() {
                     className="entry"
                     onClick={() => select(e.id)}
                   >
-                    <img src="/cheers.png" alt="" />
+                    <img src={posterUrl(e.poster)} alt="" />
                     <span>
                       <small>{e.status === "draft" ? "Draft" : state(e)}</small>
                       <b>{e.title}</b>

@@ -404,3 +404,76 @@
 .auth-tools .privacy {
   margin: 0;
 }
+.entry img,
+.summary img {
+  aspect-ratio: 4/5;
+  object-fit: cover;
+}
+.poster-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 17px;
+}
+.poster-tools img {
+  width: 48px;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.map-test {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 6px 8px;
+}
+.ask {
+  border-bottom: 1px dashed var(--line);
+  padding: 8px 0 14px;
+}
+.ask .end-toggle small {
+  display: block;
+  font-weight: 500;
+}
+.choices .round {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.choice input {
+  flex: 1;
+  margin: 0;
+}
+.asked {
+  text-align: left;
+  white-space: normal;
+}
+.inviter b {
+  font-weight: 650;
+}
+.choices > .round {
+  margin: 0;
+}
+.studio .guest > div {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.guest .inviter b {
+  display: block;
+  margin-top: 8px;
+}
+@media (max-width: 800px) {
+  .studio .step {
+    text-align: center;
+  }
+}

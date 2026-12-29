@@ -1,5 +1,19 @@
 import { database, Db, transaction } from "./db";
-import { isMapsLink, blank, Draft, instant, invitation, sample } from "./event";
+import {
+  POSTER_BYTES,
+  isMapsLink,
+  isSwiggyLink,
+  MAX_OPTIONS,
+  noQuestions,
+  prompts,
+  Question,
+  Questions,
+  blank,
+  Draft,
+  instant,
+  invitation,
+  sample,
+} from "./event";
 export async function publicEvent(id: string, db = database()) {
   if (id === "sample") return sample;
   const row = await db.get(
@@ -17,7 +31,7 @@ export async function dashboard(owner: string) {
     owner,
   );
   const guests = await db.all(
-    'SELECT party,id,name,phone,answer,extra,"invitedBy" FROM responses WHERE party=ANY($1) ORDER BY id DESC',
+    'SELECT party,id,name,phone,answer,extra,"invitedBy",answers FROM responses WHERE party=ANY($1) ORDER BY id DESC',
     parties.map((row) => row.id),
   );
   return parties.map((row) => ({
@@ -29,6 +43,29 @@ export async function dashboard(owner: string) {
       .filter((g) => g.party === row.id)
       .map(({ party, ...g }) => ({ ...g, extra: Boolean(g.extra) })),
   }));
+}
+function readQuestions(input: any): Questions | null {
+  const result: Record<string, unknown> = {};
+  for (const key of Object.keys(prompts) as Question[]) {
+    const on = input?.[key]?.on;
+    if (typeof on !== "boolean") return null;
+    if (key !== "food" && key !== "drink") {
+      result[key] = { on };
+      continue;
+    }
+    const options = input[key].options;
+    if (
+      !Array.isArray(options) ||
+      options.length > MAX_OPTIONS ||
+      options.some((o) => typeof o !== "string" || o.length > 40)
+    )
+      return null;
+    result[key] = {
+      on,
+      options: [...new Set(options.map((o) => o.trim()).filter(Boolean))],
+    };
+  }
+  return result as Questions;
 }
 export const update = (
   owner: string,
@@ -46,13 +83,14 @@ async function change(
   // RSVPs take the same lock, so capacity and status can't change mid-check.
   if (id) await db.lock(id);
   const existing = await db.get(
-    "SELECT status FROM parties WHERE id=$1 AND owner=$2",
+    "SELECT status,details FROM parties WHERE id=$1 AND owner=$2",
     id,
     owner,
   );
   if (id && !existing) return "Scene not found.";
   if (action === "delete" && existing) {
     await db.all("DELETE FROM responses WHERE party=$1", id);
+    await db.all("DELETE FROM posters WHERE party=$1", id);
     await db.all("DELETE FROM parties WHERE id=$1", id);
     return;
   }
@@ -68,17 +106,42 @@ async function change(
     return "Invalid change.";
   const d = { ...blank };
   for (const key of Object.keys(blank) as (keyof Draft)[]) {
-    if (key === "capacity") continue;
-    const value = key === "mapsUrl" ? (input[key] ?? "") : input[key];
+    if (key === "capacity" || key === "poster" || key === "questions") continue;
+    const link = key === "mapsUrl" || key === "swiggyUrl";
+    const value = link ? (input[key] ?? "") : input[key];
     if (
       typeof value !== "string" ||
-      value.length > (key === "message" ? 500 : key === "mapsUrl" ? 4096 : 100)
+      value.length > (key === "message" ? 1000 : link ? 4096 : 100)
     )
       return "Check your event details.";
     d[key] = value.trim();
   }
   if (d.mapsUrl && !isMapsLink(d.mapsUrl))
     return "Paste an HTTPS link from Google Maps or leave the link blank.";
+  if (d.swiggyUrl && !isSwiggyLink(d.swiggyUrl))
+    return "Paste an HTTPS link from Swiggy or leave the link blank.";
+  const questions = readQuestions(
+    input.questions ?? existing?.details.questions ?? noQuestions,
+  );
+  if (!questions) return "Check your guest questions.";
+  d.questions = questions;
+  const saved = existing?.details.poster || "";
+  // A page opened before posters existed doesn't send one, so keep what's saved.
+  d.poster = input.poster ?? saved;
+  let upload: Buffer | undefined;
+  if (d.poster && d.poster !== saved) {
+    const data = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(
+      String(d.poster).slice(0, POSTER_BYTES * 2),
+    )?.[1];
+    upload = data ? Buffer.from(data, "base64") : undefined;
+    if (
+      !upload ||
+      upload.length > POSTER_BYTES ||
+      upload.readUIntBE(0, Math.min(3, upload.length)) !== 0xffd8ff
+    )
+      return "That poster couldn't be used. Try another image.";
+    d.poster = crypto.randomUUID();
+  }
   d.capacity = input.capacity;
   if (!Number.isInteger(d.capacity) || d.capacity < 1 || d.capacity > 10000)
     return "Choose a capacity between 1 and 10,000.";
@@ -95,6 +158,9 @@ async function change(
       return "Check the dates.";
   }
   if (live) {
+    for (const key of ["food", "drink"] as const)
+      if (d.questions[key].on && !d.questions[key].options.length)
+        return `Add an option for "${prompts[key]}" or switch it off.`;
     if (!d.when || !d.host || !d.venue || !d.city)
       return "Add a host, date, time, venue and city before publishing.";
     if (Date.parse(instant(d.when)) <= Date.now())
@@ -109,6 +175,15 @@ async function change(
   if (Number(count.total) > d.capacity)
     return "This would exclude confirmed guests. Increase the capacity.";
   const key = id || crypto.randomUUID();
+  if (d.poster !== saved)
+    await db.all("DELETE FROM posters WHERE party=$1", key);
+  if (upload)
+    await db.all(
+      "INSERT INTO posters(id,party,data) VALUES($1,$2,$3)",
+      d.poster,
+      key,
+      upload,
+    );
   await db.all(
     "INSERT INTO parties(id,owner,status,details) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET details=excluded.details,status=excluded.status",
     key,

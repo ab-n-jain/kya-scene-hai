@@ -591,3 +591,62 @@ input {
 article [role="status"] {
   overflow-wrap: anywhere;
 }
+.art img.custom {
+  aspect-ratio: auto;
+  max-height: 90svh;
+  object-fit: contain;
+  background: white;
+}
+.swiggy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  margin: 18px 0;
+  font-weight: 650;
+}
+.swiggy svg {
+  display: block;
+}
+.question {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 650;
+  font-size: 15px;
+  margin-top: 17px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+}
+.chips button {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 15px;
+  font-size: 15px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.chips [aria-pressed="true"] {
+  background: #ffe1d5;
+  color: #982416;
+  border-color: var(--red);
+}
+label textarea {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+  margin-top: 5px;
+  resize: vertical;
+}

@@ -74,6 +74,7 @@ for (const width of [390, 1440])
       .fill("Come hungry. I'm making my mum's biryani.");
     await page.getByLabel("Capacity").fill("2");
     await snap("editor");
+    await click("Next");
     await click("Publish invite");
     await expect(page.getByText("Copy link")).toBeVisible();
     await guest.goto(url);

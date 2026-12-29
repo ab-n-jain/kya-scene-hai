@@ -1,7 +1,7 @@
 import { database, Db, transaction } from "../../db";
 import { dashboard, update, publicEvent } from "../../storage";
 import { cookies } from "next/headers";
-import { options } from "../../event";
+import { Answers, options, Questions } from "../../event";
 import {
   createHash,
   scryptSync,
@@ -19,11 +19,18 @@ async function current(token?: string, party = "sample", db = database()) {
   )
     return null;
   const row = await db.get(
-    'SELECT id,name,phone,answer,extra,"invitedBy" FROM responses WHERE party=$1 AND token=$2',
+    'SELECT id,name,phone,answer,extra,"invitedBy",answers FROM responses WHERE party=$1 AND token=$2',
     party,
     token,
   );
-  return row ? { ...row, phone: row.phone, extra: Boolean(row.extra) } : null;
+  return row
+    ? {
+        ...row,
+        phone: row.phone,
+        answers: row.answers,
+        extra: Boolean(row.extra),
+      }
+    : null;
 }
 async function profile(token?: string, db = database()) {
   if (!token) return null;
@@ -206,6 +213,29 @@ async function manager(token?: string) {
     { headers: { "Cache-Control": "private,no-store" } },
   );
 }
+// Keeps only answers to questions the host has switched on.
+function readAnswers(input: any, asked: Questions, declined: boolean) {
+  const answers: Answers = {};
+  for (const key of ["food", "drink"] as const) {
+    const picked = input?.[key];
+    if (!asked[key].on || declined || !picked?.length) continue;
+    if (
+      !Array.isArray(picked) ||
+      (key === "food" && picked.length > 1) ||
+      picked.some((p) => !asked[key].options.includes(p))
+    )
+      return null;
+    answers[key] = [...new Set<string>(picked)];
+  }
+  for (const key of ["diet", "song", "note"] as const) {
+    const text = input?.[key];
+    if (!asked[key].on || (declined && key !== "note") || !text) continue;
+    if (typeof text !== "string" || text.length > (key === "note" ? 500 : 200))
+      return null;
+    if (text.trim()) answers[key] = text.trim();
+  }
+  return answers;
+}
 export async function GET(request: Request) {
   const token = (await cookies()).get("scene")?.value;
   const params = new URL(request.url).searchParams;
@@ -340,15 +370,31 @@ export async function POST(request: Request) {
         "There isn't enough room for this RSVP. Choose Maybe or contact the host.",
         409,
       );
-    const values = [name, phone, data.answer, extra, invitedBy, party, token];
+    const answers = readAnswers(
+      data.answers ?? prior?.answers,
+      event.questions,
+      data.answer === "Can't make it",
+    );
+    if (!answers)
+      return fail("The host changed the questions. Refresh and try again.");
+    const values = [
+      name,
+      phone,
+      data.answer,
+      extra,
+      invitedBy,
+      party,
+      token,
+      JSON.stringify(answers),
+    ];
     // Updating first avoids using up a pass number on every change.
     const updated = await db.get(
-      'UPDATE responses SET name=$1,phone=$2,answer=$3,extra=$4,"invitedBy"=$5 WHERE party=$6 AND token=$7 RETURNING id',
+      'UPDATE responses SET name=$1,phone=$2,answer=$3,extra=$4,"invitedBy"=$5,answers=$8 WHERE party=$6 AND token=$7 RETURNING id',
       ...values,
     );
     if (!updated)
       await db.all(
-        'INSERT INTO responses(name,phone,answer,extra,"invitedBy",party,token) VALUES($1,$2,$3,$4,$5,$6,$7)',
+        'INSERT INTO responses(name,phone,answer,extra,"invitedBy",party,token,answers) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
         ...values,
       );
     await db.all(

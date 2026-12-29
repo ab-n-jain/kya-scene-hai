@@ -21,7 +21,10 @@ CREATE TABLE IF NOT EXISTS responses(
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, party TEXT NOT NULL, token TEXT NOT NULL,
   name TEXT NOT NULL, phone TEXT NOT NULL, answer TEXT NOT NULL, extra INTEGER NOT NULL,
   "invitedBy" TEXT NOT NULL DEFAULT '', UNIQUE(party,token), UNIQUE(party,phone));
+ALTER TABLE responses ADD COLUMN IF NOT EXISTS answers JSONB NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS responses_token ON responses(token);
+CREATE TABLE IF NOT EXISTS posters(id TEXT PRIMARY KEY, party TEXT NOT NULL, data BYTEA NOT NULL);
+CREATE INDEX IF NOT EXISTS posters_party ON posters(party);
 CREATE TABLE IF NOT EXISTS attempts(phone TEXT NOT NULL, at BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS attempts_phone ON attempts(phone,at);`);
   await db.query("COMMIT");

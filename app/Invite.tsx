@@ -14,8 +14,10 @@ import {
   MessageCircle,
   CalendarPlus,
   Send,
+  Bike,
 } from "lucide-react";
-import { sample, options, Reply } from "./event";
+import { sample, options, posterUrl, Reply, Answers } from "./event";
+import Questions from "./Questions";
 
 type Screen = "register" | "login" | "form" | "receipt" | "share";
 function Lines() {
@@ -80,6 +82,7 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
   const [busy, setBusy] = useState(false);
   const [choice, choose] = useState<Reply["answer"]>("Going");
 
+  const [answers, setAnswers] = useState<Answers>({});
   const [notice, notify] = useState("");
   const [url, setUrl] = useState("");
   const [closed, setClosed] = useState(false);
@@ -112,6 +115,16 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
     setScreen(next);
     if (next === "form") {
       choose(reply?.answer || "Going");
+      // Drop earlier picks the host has since removed.
+      const kept = (key: "food" | "drink") =>
+        reply?.answers[key]?.filter((o) =>
+          party.questions[key].options.includes(o),
+        );
+      setAnswers({
+        ...reply?.answers,
+        food: kept("food"),
+        drink: kept("drink"),
+      });
     }
     if (!dialog.current?.open) dialog.current?.showModal();
     requestAnimationFrame(() => {
@@ -130,7 +143,7 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
       const r = await fetch(api, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, answer: choice, action }),
+        body: JSON.stringify({ ...values, answer: choice, answers, action }),
       });
       const result = await r.json();
       if (!r.ok) {
@@ -154,6 +167,8 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
     try {
       const { toPng } = await import("html-to-image");
       await document.fonts.ready;
+      // Capturing during the fade-in would save a faded pass.
+      await Promise.all(pass.current!.getAnimations().map((a) => a.finished));
       download(await toPng(pass.current!, { pixelRatio: 3 }), "scene-pass.png");
       notify("Pass downloaded.");
     } catch {
@@ -196,8 +211,13 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
       <main>
         <div className="art">
           <img
-            src="/cheers.png"
-            alt="Two friends clinking cocktails, drawn in crayon on pink paper"
+            className={party.poster && "custom"}
+            src={posterUrl(party.poster)}
+            alt={
+              party.poster
+                ? "Party poster for " + party.title
+                : "Two friends clinking cocktails, drawn in crayon on pink paper"
+            }
           />
         </div>
         <section className="details">
@@ -253,6 +273,17 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
               </a>
             </div>
           </div>
+          {party.swiggyUrl && (
+            <a
+              className="share swiggy"
+              href={party.swiggyUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Bike size={19} />
+              Open address in Swiggy
+            </a>
+          )}
           <p>{party.message}</p>
           <div className="action">
             {!loaded && error ? (
@@ -435,6 +466,12 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
                   defaultValue={reply?.invitedBy}
                 />
               </label>
+              <Questions
+                questions={party.questions}
+                answers={answers}
+                change={setAnswers}
+                declined={choice === "Can't make it"}
+              />
               {choice === "Going" &&
                 (reply?.extra ? (
                   <label className="privacy">
@@ -482,7 +519,16 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
               {going ? (
                 <>
                   <div ref={pass} className="ticket">
-                    <div className="strip" />
+                    <div
+                      className="strip"
+                      style={
+                        party.poster
+                          ? {
+                              backgroundImage: `url("${posterUrl(party.poster)}")`,
+                            }
+                          : undefined
+                      }
+                    />
                     <div className="stub">
                       <b>SCENE • PARTY PASS</b>
                       {privatePass
