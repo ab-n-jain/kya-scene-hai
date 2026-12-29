@@ -202,7 +202,7 @@ test("cards only play when the host switches teams on", async ({
   expect(first.teams).toBeNull();
   expect((await pick(context, scene.id, "hearts")).status()).toBe(409);
 
-  // In the browser, a guest goes straight to their pass.
+  // In the browser, a guest goes straight to their card.
   const guest = await page.context().browser()!.newPage({ baseURL });
   await guest.goto("/invite/" + scene.id);
   await guest.getByText("RSVP now").click();
@@ -210,6 +210,7 @@ test("cards only play when the host switches teams on", async ({
   await guest.locator("[name=phone]").fill(String(++phone));
   await guest.getByText("Confirm RSVP").click();
   await expect(guest.locator(".ticket")).toBeVisible();
+  await expect(guest.locator(".ticket")).not.toContainText("Team");
   await expect(guest.locator(".deal")).toHaveCount(0);
 
   // The host switches it on in the editor.

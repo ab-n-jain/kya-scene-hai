@@ -41,7 +41,7 @@ Hosts switch on **Card teams** on the second page of the scene editor. It's off 
 
 The first time a guest confirms they're going, a deck fans open and they pick one of four aces. The card flips to that suit's joker, then they land on the share screen. The suit becomes their logo in the header, saved with their RSVP and account.
 
-Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list.
+Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list, and guests see theirs on the card they can download and share. That card is only for fun and isn't needed for entry.
 
 Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`.
 
@@ -55,7 +55,7 @@ Hosts can paste a shared address link from Swiggy. Guests then see an **Open add
 
 ## Posters
 
-Hosts can upload a poster while creating or editing a scene. It replaces the default artwork on the invitation, pass and dashboard. The browser shrinks it to a JPEG under 1 MB, which also strips photo metadata such as location. Posters are stored in Postgres, so they count towards the database's storage limit. Deleting a scene or replacing its poster deletes the old file. Run `npm run db:setup` after updating an existing local database.
+Hosts can upload a poster while creating or editing a scene. It replaces the default artwork on the invitation, sharing card and dashboard. The browser shrinks it to a JPEG under 1 MB, which also strips photo metadata such as location. Posters are stored in Postgres, so they count towards the database's storage limit. Deleting a scene or replacing its poster deletes the old file. Run `npm run db:setup` after updating an existing local database.
 
 ## Data
 
@@ -67,7 +67,7 @@ The app accepts Indian mobile numbers. It stores salted scrypt password hashes a
 
 Turn on Add end time to provide an explicit end. Turning it off clears the value. Paste an HTTPS Google Maps link to send guests directly to a pin, or leave it blank for a search using the venue and city.
 
-Copy invite link shares the event URL only. Each friend submits a separate RSVP and can type an optional inviter name. This name is self-reported and visible in the host guest list. Existing two-person passes keep their extra spot until the holder releases it or changes attendance. Friends still need access to the private preview while testing.
+Copy invite link shares the event URL only. Each friend submits a separate RSVP and can type an optional inviter name. This name is self-reported and visible in the host guest list. Existing two-person RSVPs keep their extra spot until the holder releases it or changes attendance. Friends still need access to the private preview while testing.
 
 ## Host recovery
 

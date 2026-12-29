@@ -37,9 +37,11 @@ a,
   align-items: center;
 }
 header,
-.plus,
-.stub {
+.plus {
   justify-content: space-between;
+}
+.stub {
+  justify-content: center;
 }
 button,
 a {
@@ -937,4 +939,13 @@ body:has(.welcome) header {
   .tap:after {
     display: none;
   }
+}
+.side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 700;
 }

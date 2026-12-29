@@ -102,7 +102,7 @@ for (const width of [390, 1440])
         new RegExp(first.poster),
       );
       const down = guest.waitForEvent("download");
-      await guest.getByText("Download pass").click();
+      await guest.getByText("Download to share").click();
       await (await down).saveAs("test-results/poster-pass" + width + ".png");
       await guest.close();
 

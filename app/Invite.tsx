@@ -9,7 +9,6 @@ import {
   X,
   Download,
   Check,
-  Ticket,
   Copy,
   MessageCircle,
   CalendarPlus,
@@ -17,10 +16,10 @@ import {
   Bike,
 } from "lucide-react";
 import { Party, options, posterUrl, Reply, Answers } from "./event";
-import Header from "./Header";
+import Header, { SuitIcon } from "./Header";
 import Description from "./Description";
 import Deck, { Problem } from "./Deck";
-import { Suit } from "./suits";
+import { isSuit, Suit, suits } from "./suits";
 import Questions from "./Questions";
 
 type Screen = "register" | "login" | "form" | "receipt" | "share";
@@ -94,7 +93,7 @@ export default function Invite({ party }: { party: Party }) {
   const [url, setUrl] = useState("");
   const [closed, setClosed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const pass = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   async function load() {
     setError("");
     try {
@@ -191,6 +190,7 @@ export default function Invite({ party }: { party: Party }) {
       }
       setSuit(result.suit);
       setTeams(result.teams);
+      setReply(result.reply);
     } catch {
       return {
         error: "Couldn't save your suit. Check your connection and try again.",
@@ -202,17 +202,20 @@ export default function Invite({ party }: { party: Party }) {
     try {
       const { toPng } = await import("html-to-image");
       await document.fonts.ready;
-      // Capturing during the fade-in would save a faded pass.
-      await Promise.all(pass.current!.getAnimations().map((a) => a.finished));
-      download(await toPng(pass.current!, { pixelRatio: 3 }), "scene-pass.png");
-      notify("Pass downloaded.");
+      // Capturing during the fade-in would save a faded card.
+      await Promise.all(card.current!.getAnimations().map((a) => a.finished));
+      download(
+        await toPng(card.current!, { pixelRatio: 3 }),
+        "scene-going.png",
+      );
+      notify("Image downloaded.");
     } catch {
       setError("Download failed. Please try again.");
     } finally {
       setBusy(false);
     }
   }
-  const [privatePass, hide] = useState(false);
+  const [hidden, hide] = useState(false);
   const going = reply?.answer === "Going";
   return (
     <>
@@ -336,14 +339,12 @@ export default function Invite({ party }: { party: Party }) {
               >
                 {!loaded
                   ? "Loading…"
-                  : going
-                    ? "View my pass"
-                    : reply
-                      ? "View my RSVP"
-                      : closed
-                        ? "RSVPs closed"
-                        : "RSVP now"}
-                {going ? <Ticket /> : <ArrowRight />}
+                  : reply
+                    ? "View my RSVP"
+                    : closed
+                      ? "RSVPs closed"
+                      : "RSVP now"}
+                <ArrowRight />
               </button>
             )}
             <small>
@@ -493,7 +494,9 @@ export default function Invite({ party }: { party: Party }) {
                   />
                 </span>
               </label>
-              <small>Your number stays off the invitation and pass.</small>
+              <small>
+                Your number stays off the invitation and anything you share.
+              </small>
               <label>
                 Invited by (optional)
                 <input
@@ -556,7 +559,7 @@ export default function Invite({ party }: { party: Party }) {
               </h2>
               {going ? (
                 <>
-                  <div ref={pass} className="ticket">
+                  <div ref={card} className="ticket">
                     <div
                       className="strip"
                       style={
@@ -568,10 +571,7 @@ export default function Invite({ party }: { party: Party }) {
                       }
                     />
                     <div className="stub">
-                      <b>SCENE • PARTY PASS</b>
-                      {privatePass
-                        ? ""
-                        : "#" + String(reply.id).padStart(4, "0")}
+                      <b>SCENE • I'M GOING</b>
                     </div>
                     <h3>{party.title}</h3>
                     <div>
@@ -579,28 +579,30 @@ export default function Invite({ party }: { party: Party }) {
                       <br />
                       {party.time}
                       <br />
-                      {privatePass ? "" : party.venue + ", " + party.city}
+                      {hidden ? "" : party.venue + ", " + party.city}
                     </div>
                     <div className="name">
-                      {privatePass ? "See you there!" : reply.name}
-                      {!privatePass && (
-                        <small>
-                          Admit {reply.extra ? "2 · Guest +1" : "1"}
-                        </small>
-                      )}
+                      {hidden ? "See you there!" : reply.name}
+                      {!hidden && reply.extra && <small>+1 guest</small>}
                     </div>
+                    {party.teams && isSuit(reply.suit) && (
+                      <div className="side">
+                        <SuitIcon suit={reply.suit} size={44} />
+                        Team {suits[reply.suit].label}
+                      </div>
+                    )}
                   </div>
                   <label className="privacy">
                     <input
                       type="checkbox"
-                      checked={privatePass}
+                      checked={hidden}
                       onChange={(e) => hide(e.target.checked)}
                     />
                     Hide personal details for sharing
                   </label>
                   <button className="primary" disabled={busy} onClick={save}>
                     <Download size={19} />
-                    {busy ? "Preparing…" : "Download pass"}
+                    {busy ? "Preparing…" : "Download to share"}
                   </button>
                 </>
               ) : (
@@ -679,7 +681,7 @@ export default function Invite({ party }: { party: Party }) {
               </a>
               {reply && (
                 <button className="text" onClick={() => open("receipt")}>
-                  {going ? "See my pass" : "Back to my RSVP"}
+                  Back to my RSVP
                 </button>
               )}
               {url && !!navigator.share && (

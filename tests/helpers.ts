@@ -37,11 +37,11 @@ export async function newParty(
   await host.dispose();
   return id;
 }
-// After a first "Going", skips the cards and opens the pass.
-export async function skipToPass(page: Page): Promise<Locator> {
+// After a first "Going", skips the cards and opens the going card.
+export async function skipToCard(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.getByRole("button", { name: "See my pass" }).click();
-  const pass = page.locator(".ticket");
-  await expect(pass).toBeVisible();
-  return pass;
+  await page.getByRole("button", { name: "Back to my RSVP" }).click();
+  const card = page.locator(".ticket");
+  await expect(card).toBeVisible();
+  return card;
 }

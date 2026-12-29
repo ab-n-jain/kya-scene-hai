@@ -107,7 +107,6 @@ for (const width of [390, 1440])
       await guest.getByText("Going", { exact: true }).click();
       await tap("Confirm RSVP");
       await expect(guest.locator(".ticket")).toBeVisible();
-      await expect(guest.locator(".ticket")).toBeVisible();
       expect((await event()).guests[0].answers).toEqual({
         food: ["Eggs are fine"],
         drink: ["Beer", "Wine"],
@@ -127,14 +126,13 @@ for (const width of [390, 1440])
       await click("Save changes");
       await expect(page.locator(".summary")).toBeVisible();
       await guest.reload();
-      await tap("View my pass");
+      await tap("View my RSVP");
       await tap("Change RSVP");
       await expect(
         guest.getByRole("button", { name: "Wine", exact: true }),
       ).toHaveAttribute("aria-pressed", "true");
       await expect(guest.getByLabel("Suggest a song")).toHaveCount(0);
       await tap("Update RSVP");
-      await expect(guest.locator(".ticket")).toBeVisible();
       await expect(guest.locator(".ticket")).toBeVisible();
       expect((await event()).guests[0].answers).toEqual({
         food: ["Eggs are fine"],

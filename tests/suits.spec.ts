@@ -75,6 +75,19 @@ for (const width of [390, 1440])
       await click("Invite your friends");
       await expect(page.getByLabel("Invitation link")).toBeVisible();
       await page.keyboard.press("Escape");
+      await click("View my RSVP");
+      const going = page.locator(".ticket");
+      await expect(going).toContainText("Team Spades");
+      await expect(going.locator(".side img")).toBeVisible();
+      await expect(going).not.toContainText(/admit|pass/i);
+      await page.waitForTimeout(400);
+      await snap("card");
+      await page.getByText("Hide personal details").click();
+      await expect(going).not.toContainText("Neha");
+      const down = page.waitForEvent("download");
+      await click("Download to share");
+      await (await down).saveAs(`test-results/suit-download${width}.png`);
+      await page.keyboard.press("Escape");
       const logo = page.getByRole("button", { name: "Account, spades" });
       await logo.click();
       await expect(page.locator(".menu")).toContainText("Neha Singh");
@@ -85,7 +98,7 @@ for (const width of [390, 1440])
 
       // Changing an RSVP doesn't deal again, and signing up keeps the suit.
       await page.reload();
-      await click("View my pass");
+      await click("View my RSVP");
       await click("Change RSVP");
       await click("Update RSVP");
       await expect(page.locator(".ticket")).toBeVisible();
