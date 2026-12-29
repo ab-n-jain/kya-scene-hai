@@ -11,14 +11,6 @@
   margin: 26px 0 16px;
   font-size: 32px;
 }
-.studio .sample {
-  margin: 0 16px 0 auto;
-  font-size: 14px;
-}
-.studio .logo:hover,
-.studio .sample:hover {
-  background: transparent;
-}
 .spread,
 .editor {
   display: grid;
@@ -295,10 +287,6 @@
     gap: 9px;
     padding: 20px 0;
   }
-  .studio .sample {
-    font-size: 13px;
-    margin-right: 8px;
-  }
   .studio .share {
     padding: 0 10px;
   }
@@ -476,4 +464,22 @@
   .studio .step {
     text-align: center;
   }
+}
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin-top: 18px;
+  font-size: 15px;
+}
+.teams span,
+.team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.team {
+  margin-left: 10px;
+  font-size: 14px;
 }

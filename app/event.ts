@@ -1,14 +1,3 @@
-export const event = {
-  title: "Saturday Night Social",
-  date: "Saturday, 16 January 2027",
-  time: "8:00 PM onwards",
-  venue: "The Loft, Bandra West",
-  city: "Mumbai, Maharashtra",
-  host: "Riya Kapoor",
-  start: "2027-01-16T20:00:00+05:30",
-  end: "2027-01-17T02:00:00+05:30",
-  capacity: 40,
-};
 export function isMapsLink(value: string) {
   try {
     const url = new URL(value);
@@ -67,6 +56,7 @@ export type Answers = {
   note?: string;
 };
 export type Reply = {
+  suit: string;
   answers: Answers;
   name: string;
   phone: string;
@@ -148,15 +138,4 @@ export function invitation(d: Draft, id: string) {
     time: clock(start) + (endText ? " to " + endText : "") + " IST",
   };
 }
-export const sample = {
-  ...event,
-  id: "sample",
-  deadline: event.start,
-  deadlineText: "16 Jan, 8 PM IST",
-  mapsUrl: "",
-  swiggyUrl: "",
-  poster: "",
-  questions: noQuestions,
-  message:
-    "Good food, questionable dance moves and my favourite people under one roof. Bring a friend!",
-};
+export type Party = ReturnType<typeof invitation>;

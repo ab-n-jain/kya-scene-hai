@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { skipToPass } from "./helpers";
 for (const width of [390, 1440])
   test("Host and guest " + width, async ({ page, browser, baseURL }) => {
     test.setTimeout(110000);
@@ -87,6 +88,7 @@ for (const width of [390, 1440])
       pin,
     );
     await guest.getByText("Confirm RSVP").click();
+    await skipToPass(guest);
     await expect(guest.locator(".ticket")).toContainText("Dinner at Asha's");
     await guest.getByText("Invite a friend").click();
     const link = await guest.getByLabel("Invitation link").inputValue();
@@ -98,6 +100,7 @@ for (const width of [390, 1440])
     await friend.locator("[name=phone]").fill("9002000002");
     await friend.getByLabel("Invited by").fill("Neha Singh");
     await friend.getByText("Confirm RSVP").click();
+    await skipToPass(friend);
     await expect(friend.locator(".ticket")).toContainText("Admit 1");
     await friend.close();
     await click("Refresh");
@@ -105,6 +108,21 @@ for (const width of [390, 1440])
     await expect(
       page.locator(".guest").filter({ hasText: "Dev Kapoor" }),
     ).toContainText("Invited by Neha Singh");
+    // Each guest's suit is saved with their RSVP and shown to the host.
+    expect(
+      (
+        await guest.request.post("/api/rsvp?event=" + id, {
+          data: { action: "suit", suit: "clubs" },
+        })
+      ).ok(),
+    ).toBe(true);
+    await click("Refresh");
+    await expect(
+      page.locator(".guest").filter({ hasText: /^Neha Singh/ }),
+    ).toContainText("Clubs");
+    await expect(page.getByRole("group", { name: "Teams" })).toContainText(
+      "Clubs 1",
+    );
     await snap("manage");
     await click("My scenes");
     await snap("dashboard");

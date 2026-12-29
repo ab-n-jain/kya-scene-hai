@@ -1,4 +1,4 @@
-import Invite from "./Invite";
+import Home from "./Home";
 export default function Page() {
-  return <Invite />;
+  return <Home />;
 }

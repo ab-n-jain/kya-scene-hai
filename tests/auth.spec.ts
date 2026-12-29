@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { newParty } from "./helpers";
 const endpoint = "/api/rsvp?host";
 const details = {
   name: "Test host",
@@ -8,29 +9,34 @@ const details = {
 test("an anonymous RSVP in another browser neither blocks hosting nor grants access to the reply", async ({
   request,
   browser,
+  playwright,
   baseURL,
 }) => {
+  const api = "/api/rsvp?event=" + (await newParty(playwright, baseURL));
   const phone = "9123456100";
   const original = await browser.newContext({ baseURL });
   expect(
     (
-      await original.request.post("/api/rsvp", {
+      await original.request.post(api, {
         data: { phone, name: "Guest", answer: "Going" },
       })
     ).ok(),
   ).toBe(true);
   const result = await request.post(endpoint, { data: { ...details, phone } });
   expect(result.status()).toBe(200);
-  expect((await (await request.get("/api/rsvp")).json()).reply).toBeNull();
-  expect(
-    (await (await original.request.get("/api/rsvp")).json()).reply.name,
-  ).toBe("Guest");
+  expect((await (await request.get(api)).json()).reply).toBeNull();
+  expect((await (await original.request.get(api)).json()).reply.name).toBe(
+    "Guest",
+  );
   await original.close();
 });
 test("a different guest phone on this device cannot prevent host signup", async ({
   request,
+  playwright,
+  baseURL,
 }) => {
-  await request.post("/api/rsvp", {
+  const api = "/api/rsvp?event=" + (await newParty(playwright, baseURL));
+  await request.post(api, {
     data: { name: "Guest", answer: "Maybe", phone: "9123456200" },
   });
   expect(
@@ -40,7 +46,7 @@ test("a different guest phone on this device cannot prevent host signup", async 
       })
     ).status(),
   ).toBe(200);
-  expect((await (await request.get("/api/rsvp")).json()).reply).toBeNull();
+  expect((await (await request.get(api)).json()).reply).toBeNull();
 });
 test("host can register, reload, log out and log in with a formatted phone number", async ({
   page,
@@ -53,6 +59,7 @@ test("host can register, reload, log out and log in with a formatted phone numbe
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.locator("h1")).toHaveText("My scenes");
   await page.reload();
+  await page.getByRole("button", { name: "Account" }).click();
   await page.getByText("Log out").click();
   await page.locator("[name=phone]").fill("91 9123456400");
   await page.locator("[name=password]").fill(details.password);

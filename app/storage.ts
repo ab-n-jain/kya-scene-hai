@@ -12,10 +12,8 @@ import {
   Draft,
   instant,
   invitation,
-  sample,
 } from "./event";
 export async function publicEvent(id: string, db = database()) {
-  if (id === "sample") return sample;
   const row = await db.get(
     "SELECT details,status FROM parties WHERE id=$1",
     id,
@@ -31,7 +29,7 @@ export async function dashboard(owner: string) {
     owner,
   );
   const guests = await db.all(
-    'SELECT party,id,name,phone,answer,extra,"invitedBy",answers FROM responses WHERE party=ANY($1) ORDER BY id DESC',
+    'SELECT party,id,name,phone,answer,extra,"invitedBy",answers,suit FROM responses WHERE party=ANY($1) ORDER BY id DESC',
     parties.map((row) => row.id),
   );
   return parties.map((row) => ({

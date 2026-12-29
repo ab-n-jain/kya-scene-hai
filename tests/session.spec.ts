@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
+import { newParty } from "./helpers";
 test("Account first, prefill and protect replies", async ({
   request,
   playwright,
   baseURL,
 }) => {
-  const api = "/api/rsvp";
+  const api = "/api/rsvp?event=" + (await newParty(playwright, baseURL));
   const data = {
     name: "Test host",
     phone: "9111111111",

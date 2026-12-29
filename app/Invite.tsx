@@ -16,7 +16,10 @@ import {
   Send,
   Bike,
 } from "lucide-react";
-import { sample, options, posterUrl, Reply, Answers } from "./event";
+import { Party, options, posterUrl, Reply, Answers } from "./event";
+import Header from "./Header";
+import Deck, { Problem } from "./Deck";
+import { Suit } from "./suits";
 import Questions from "./Questions";
 
 type Screen = "register" | "login" | "form" | "receipt" | "share";
@@ -36,7 +39,7 @@ function Lines() {
     </svg>
   );
 }
-function calendar(party: typeof sample) {
+function calendar(party: Party) {
   const format = (s: string) =>
     new Date(s).toISOString().replace(/[-:]/g, "").replace(".000", "");
   const contents = [
@@ -65,7 +68,7 @@ function download(url: string, file: string) {
   a.download = file;
   a.click();
 }
-export default function Invite({ party = sample }: { party?: typeof sample }) {
+export default function Invite({ party }: { party: Party }) {
   const api = "/api/rsvp?event=" + party.id;
   const maps =
     party.mapsUrl ||
@@ -75,6 +78,9 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
     Reply,
     "name" | "phone" | "extra"
   > | null>(null);
+  const [suit, setSuit] = useState("");
+  const [teams, setTeams] = useState<Suit[] | null>(null);
+  const [dealing, deal] = useState(false);
   const [reply, setReply] = useState<Reply | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [screen, setScreen] = useState<Screen>("form");
@@ -96,6 +102,8 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
       const state = await r.json();
       setReply(state.reply);
       setAccount(state.account);
+      setSuit(state.suit);
+      setTeams(state.teams);
       setLoaded(true);
     } catch {
       setError("Couldn't load your RSVP.");
@@ -151,15 +159,41 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
         return;
       }
       setAccount(result.account);
+      setSuit(result.suit);
+      setTeams(result.teams);
       setReply(result.reply);
       if (action === "logout" || !result.reply) dialog.current?.close();
-      else open("receipt");
+      else if (action === "form" && result.teams) {
+        // They're coming and have no team here yet, so let them pick a suit.
+        dialog.current?.close();
+        deal(true);
+      } else open("receipt");
     } catch {
       setError(
         "We couldn't save your reply. Check your connection and try again.",
       );
     } finally {
       setBusy(false);
+    }
+  }
+  async function saveSuit(suit: string): Promise<Problem | undefined> {
+    try {
+      const r = await fetch(api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "suit", suit }),
+      });
+      const result = await r.json();
+      if (!r.ok) {
+        if (result.teams) setTeams(result.teams);
+        return result;
+      }
+      setSuit(result.suit);
+      setTeams(result.teams);
+    } catch {
+      return {
+        error: "Couldn't save your suit. Check your connection and try again.",
+      };
     }
   }
   async function save() {
@@ -181,33 +215,36 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
   const going = reply?.answer === "Going";
   return (
     <>
-      <header>
-        <div className="logo">
-          scene
-          <sup>
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                stroke="currentColor"
-                strokeWidth="3"
-                d="M12 0v24M0 12h24M4 4l16 16M4 20L20 4"
-              />
-            </svg>
-          </sup>
-        </div>
-        <a className="hosting" href="/host">
-          {account ? "My scenes" : "Host a scene"}
-        </a>
-        <button
-          className="login"
-          disabled={busy || !loaded}
-          onClick={() => (account ? send({}, "logout") : open("login"))}
-        >
-          {account ? "Log out" : "Log in"}
-        </button>
-        <button className="share" onClick={() => open("share")}>
-          <Share2 size={17} /> Share invite
-        </button>
-      </header>
+      <Header
+        suit={suit}
+        name={account?.name || reply?.name}
+        onShare={() => open("share")}
+      >
+        {going && teams && (
+          <button onClick={() => deal(true)}>Pick your suit</button>
+        )}
+        {account ? (
+          <button disabled={busy} onClick={() => send({}, "logout")}>
+            Log out
+          </button>
+        ) : (
+          <button disabled={!loaded} onClick={() => open("login")}>
+            Log in
+          </button>
+        )}
+      </Header>
+      {dealing && (
+        <Deck
+          poster={posterUrl(party.poster)}
+          teams={teams || undefined}
+          save={saveSuit}
+          finish="Invite your friends"
+          done={() => {
+            deal(false);
+            open("share");
+          }}
+        />
+      )}
       <main>
         <div className="art">
           <img
@@ -604,10 +641,7 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
               <h2 id="heading" tabIndex={-1}>
                 Share invite
               </h2>
-              <p>
-                Send this link to a friend so they can RSVP for themselves. Only
-                people with access to this preview can open it.
-              </p>
+              <p>Send this link to a friend so they can RSVP for themselves.</p>
               <input
                 readOnly
                 aria-label="Invitation link"
@@ -644,7 +678,7 @@ export default function Invite({ party = sample }: { party?: typeof sample }) {
               </a>
               {reply && (
                 <button className="text" onClick={() => open("receipt")}>
-                  Back to my RSVP
+                  {going ? "See my pass" : "Back to my RSVP"}
                 </button>
               )}
               {url && !!navigator.share && (

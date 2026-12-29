@@ -451,12 +451,6 @@ h3 {
     font-size: 16px;
   }
 }
-.login {
-  margin: 0 18px 0 auto;
-  padding: 0 10px;
-  border-radius: 18px;
-  font-size: 15px;
-}
 .strip {
   background-position: center 28%;
 }
@@ -473,10 +467,6 @@ input {
   main {
     margin-top: 17px;
   }
-  .login {
-    margin-right: 5px;
-    font-size: 14px;
-  }
   .share {
     font-size: 13px;
     padding-inline: 10px;
@@ -486,14 +476,6 @@ input {
   }
   sup svg {
     width: 18px;
-  }
-}
-@media (max-width: 360px) {
-  .share svg {
-    display: none;
-  }
-  .login {
-    padding: 0 4px;
   }
 }
 .privacy {
@@ -513,15 +495,6 @@ input {
 .privacy + .primary {
   margin-top: 4px;
 }
-.hosting {
-  margin-left: auto;
-  font-size: 15px;
-  padding: 0 10px;
-  border-radius: 20px;
-}
-.hosting + .login {
-  margin-left: 4px;
-}
 .details,
 .ticket,
 .stub {
@@ -530,38 +503,7 @@ input {
 .details p {
   white-space: pre-wrap;
 }
-@media (max-width: 600px) {
-  header:has(.hosting) {
-    padding-inline: 3%;
-    gap: 3px;
-  }
-  .hosting,
-  .hosting + .login {
-    font-size: 13px;
-    padding-inline: 4px;
-    margin-right: 3px;
-  }
-  .hosting ~ .share {
-    font-size: 12px;
-    padding: 0 8px;
-  }
-  .hosting ~ .share svg {
-    display: none;
-  }
-}
 @media (max-width: 365px) {
-  header:has(.hosting) {
-    flex-wrap: wrap;
-  }
-  .hosting ~ .share {
-    margin-left: auto;
-  }
-  .hosting {
-    font-size: 12px;
-  }
-  .hosting + .login {
-    margin: 0;
-  }
   .logo {
     font-size: 25px;
   }
@@ -649,4 +591,297 @@ label textarea {
   width: 100%;
   margin-top: 5px;
   resize: vertical;
+}
+header nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.logo {
+  gap: 0;
+  align-items: start;
+  min-height: 0;
+}
+.logo:hover {
+  background: none;
+}
+.tool {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  flex: none;
+}
+.scenes {
+  color: var(--red);
+}
+.badge {
+  background: white;
+  border: 1px solid var(--line);
+  margin-left: 4px;
+}
+.account {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 3;
+  min-width: 190px;
+  max-width: 70vw;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px #48201026;
+  animation: appear 0.18s ease-out;
+}
+.menu strong {
+  display: block;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+}
+.menu button,
+.menu a {
+  width: 100%;
+  justify-content: start;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+/* Cards. Only transform and opacity move, so phones can animate them smoothly. */
+.stage {
+  --w: min(66vw, 290px, 38svh);
+  --gap: min(19.5vw, 132px);
+  --small: 0.56;
+  position: relative;
+}
+.card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  min-height: 0;
+  margin: calc(var(--w) * -0.7) 0 0 calc(var(--w) * -0.5);
+  padding: 0;
+  border-radius: calc(var(--w) * 0.063);
+  display: block;
+  will-change: transform;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform: translate(calc(var(--n) * 4px), calc(var(--n) * -3px))
+    rotate(calc(var(--n) * 2deg)) scale(var(--small));
+  transition: transform 0.85s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.card:hover {
+  background: none;
+}
+.card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.cards[data-stage="fan"] .card {
+  transform: translate(
+      calc(var(--n) * var(--gap)),
+      calc(var(--n) * var(--n) * 9px)
+    )
+    rotate(calc(var(--n) * 8deg)) scale(var(--small));
+  transition-delay: calc(var(--i) * 60ms);
+}
+.cards:is([data-stage="picked"], [data-stage="joker"]) .card {
+  transform: translate(calc(var(--side) * 95vw), 8vh)
+    rotate(calc(var(--side) * 24deg)) scale(var(--small));
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.75, 0.4);
+}
+.cards:is([data-stage="picked"], [data-stage="joker"]) .chosen {
+  z-index: 1;
+  transform: translate(0, 0) rotate(0deg) scale(1);
+  transition: transform 0.9s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.flip {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: perspective(1400px) rotateY(180deg);
+  transition: transform 0.75s cubic-bezier(0.35, 0.1, 0.2, 1);
+}
+.cards:not([data-stage="deck"]) .flip {
+  transform: perspective(1400px) rotateY(0deg);
+}
+.cards[data-stage="fan"] .flip {
+  transition-delay: calc(260ms + var(--i) * 90ms);
+}
+.cards[data-stage="joker"] .chosen .flip {
+  transform: perspective(1400px) rotateY(-180deg);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--w) * 0.063);
+  box-shadow: 0 8px 22px #48201033;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  user-select: none;
+}
+.reverse {
+  transform: rotateY(180deg);
+}
+@media (hover: hover) {
+  .cards[data-stage="fan"] button.card:hover .flip {
+    transform: perspective(1400px) translateY(-7%) rotateY(0deg);
+    transition-duration: 0.25s;
+    transition-delay: 0s;
+  }
+}
+.tap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fffaf0;
+  color: #96291d;
+  font-weight: 750;
+  pointer-events: none;
+  animation: press 1.5s ease-in-out infinite;
+}
+.tap:before,
+.tap:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  border: 3px solid #fffaf0;
+  animation: ripple 1.5s ease-out infinite;
+}
+.tap:after {
+  animation-delay: 0.25s;
+}
+@keyframes press {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.84);
+  }
+}
+@keyframes ripple {
+  0%,
+  25% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+.deal {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  overflow: hidden;
+  text-align: center;
+}
+.deal[open] {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  animation: fade 0.35s ease-out;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  background: center / cover;
+}
+.say {
+  position: relative;
+  padding: max(5vh, 24px) 20px 0;
+}
+.say h2 {
+  font-size: clamp(34px, 9vw, 52px);
+  margin: 0;
+}
+.say p {
+  margin: 8px 0 0;
+}
+.after {
+  position: relative;
+  min-height: 116px;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+}
+.after .primary {
+  width: min(100%, 340px);
+  margin: 12px auto 0;
+  animation: fade 0.4s 0.5s ease-out backwards;
+}
+.after .text {
+  width: auto;
+  margin: 12px auto 0;
+  padding: 0 20px;
+}
+.welcome .stage {
+  --w: min(58vw, 300px);
+  --gap: min(18.5vw, 92px);
+  height: calc(var(--w) * 1.05);
+}
+.welcome small {
+  display: block;
+  margin-top: 14px;
+}
+@media (max-width: 800px) {
+  .welcome {
+    text-align: center;
+  }
+  .welcome .script {
+    justify-content: center;
+    margin-top: 20px;
+  }
+}
+@media (max-width: 600px) {
+  .stage {
+    --small: 0.46;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .flip,
+  .tap,
+  .tap:before,
+  .tap:after,
+  .deal[open],
+  .menu,
+  .after .primary {
+    transition: none !important;
+    animation: none !important;
+  }
+  .tap:before,
+  .tap:after {
+    display: none;
+  }
 }

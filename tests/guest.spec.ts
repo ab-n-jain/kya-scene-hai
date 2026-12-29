@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { newParty, skipToPass } from "./helpers";
 for (const width of [390, 1440]) {
-  test("Guest journey " + width, async ({ page }) => {
+  test("Guest journey " + width, async ({ page, playwright, baseURL }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.goto("/");
+    await page.goto("/invite/" + (await newParty(playwright, baseURL)));
     const click = (name: string) =>
       page.getByRole("button", { name, exact: true }).click();
     const capture = async (name: string) => {
@@ -34,6 +35,7 @@ for (const width of [390, 1440]) {
     await phone.fill(width === 390 ? "9000000001" : "9000000002");
     await expect(page.getByText("Copy invite link")).toBeVisible();
     await click("Confirm RSVP");
+    await skipToPass(page);
     await page.getByText("Admit 1", { exact: false }).waitFor();
     await capture("pass");
     const down = page.waitForEvent("download");
@@ -47,7 +49,9 @@ for (const width of [390, 1440]) {
     await click("Create account");
     await page.locator(".ticket").waitFor();
     await click("Close");
+    await click("Account");
     await click("Log out");
+    await click("Account");
     await click("Log in");
     await capture("login");
     await phone.fill(width === 390 ? "9000000001" : "9000000002");

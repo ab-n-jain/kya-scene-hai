@@ -17,6 +17,9 @@ import {
 } from "../event";
 import { preparePoster } from "../poster";
 import Questions from "../Questions";
+import Header, { SuitIcon } from "../Header";
+import Deck, { Problem } from "../Deck";
+import { isSuit, suitNames, suits } from "../suits";
 import {
   Plus,
   ArrowRight,
@@ -35,7 +38,7 @@ import {
 } from "lucide-react";
 import "./studio.css";
 
-type Account = { name: string; phone: string };
+type Account = { name: string; phone: string; suit: string };
 const endpoint = "/api/rsvp?host";
 function state(e: Hosted) {
   if (e.status === "draft") return "Drafts";
@@ -68,6 +71,7 @@ export default function Studio() {
   const [note, notice] = useState("");
   const [loading, wait] = useState(true);
   const [busy, lock] = useState(false);
+  const [dealing, deal] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   // Keep unfinished drafts in this tab only. Published edits require explicit saving.
   const recoveryKey = account ? "scene-unsaved-" + account.phone : "";
@@ -183,6 +187,22 @@ export default function Studio() {
       ...Object.fromEntries(new FormData(e.currentTarget)),
       action: recovering ? "recover" : signup ? "register" : "login",
     });
+  }
+  async function saveSuit(suit: string): Promise<Problem | undefined> {
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "suit", suit }),
+      });
+      const data = await r.json();
+      if (!r.ok) return data;
+      user((a) => a && { ...a, suit: data.suit });
+    } catch {
+      return {
+        error: "Couldn't save your suit. Check your connection and try again.",
+      };
+    }
   }
   async function pickPoster(file?: File) {
     if (!file) return;
@@ -353,23 +373,26 @@ export default function Studio() {
   }
   return (
     <div className="studio">
-      <header>
-        <a href="/" className="logo">
-          scene*
-        </a>
-        <a href="/" className="sample">
-          Sample invite
-        </a>
+      <Header suit={account?.suit} name={account?.name}>
         {account && (
-          <button
-            className="share"
-            disabled={busy}
-            onClick={() => run({ action: "logout" })}
-          >
-            Log out
-          </button>
+          <>
+            {!account.suit && (
+              <button onClick={() => deal(true)}>Pick your suit</button>
+            )}
+            <button disabled={busy} onClick={() => run({ action: "logout" })}>
+              Log out
+            </button>
+          </>
         )}
-      </header>
+      </Header>
+      {dealing && (
+        <Deck
+          poster={posterUrl("")}
+          save={saveSuit}
+          finish="Back to my scenes"
+          done={() => deal(false)}
+        />
+      )}
       <main>
         {loading ? (
           <p role="status">Opening your scenes…</p>
@@ -873,6 +896,25 @@ export default function Studio() {
                     </div>
                   ))}
                 </div>
+                {current.guests.some((g) => g.suit && g.answer === "Going") && (
+                  <div className="teams" role="group" aria-label="Teams">
+                    {suitNames.map((suit) => (
+                      <span key={suit}>
+                        <SuitIcon suit={suit} size={20} />
+                        {suits[suit].label}{" "}
+                        <b>
+                          {current.guests.reduce(
+                            (n, g) =>
+                              g.suit === suit && g.answer === "Going"
+                                ? n + 1 + Number(g.extra)
+                                : n,
+                            0,
+                          )}
+                        </b>
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="row">
                   <h2>Guest list</h2>
                   <button
@@ -917,6 +959,12 @@ export default function Studio() {
                           {g.name}
                           {g.extra ? " +1" : ""}
                         </strong>
+                        {isSuit(g.suit) && g.answer === "Going" && (
+                          <span className="team">
+                            <SuitIcon suit={g.suit} size={16} />
+                            {suits[g.suit].label}
+                          </span>
+                        )}
                         <br />
                         +91 {g.phone}
                         {g.invitedBy && (

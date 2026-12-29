@@ -11,9 +11,9 @@ Use Node 24. You need a Postgres database: either Docker for a local one, or a c
 3. Run `npm run db:setup` to create the tables. It is safe to repeat.
 4. Run `npm run dev -- -H 127.0.0.1` and open http://127.0.0.1:3000/host to create an account.
 
-The sample invitation stays at the root. For a production build use `npm run build` and `npm start`. Stop the dev server before building.
+For a production build use `npm run build` and `npm start`. Stop the dev server before building.
 
-After building, run `npm test`. Tests use the Docker database unless TEST_DATABASE_URL is set, never DATABASE_URL. Each run creates its own schema and drops it afterwards. Set CHROMIUM_PATH if Chromium is outside /usr/bin/chromium, or run `npx playwright install chromium`. Screenshots are saved in test-results. The sample RSVP cutoff is 16 January 2027 at 8 PM IST. Update the fixture in app/event.ts after the cutoff.
+After building, run `npm test`. Tests use the Docker database unless TEST_DATABASE_URL is set, never DATABASE_URL. Each run creates its own schema and drops it afterwards. Set CHROMIUM_PATH if Chromium is outside /usr/bin/chromium, or run `npx playwright install chromium`. Screenshots are saved in test-results.
 
 ## Deploy
 
@@ -30,6 +30,14 @@ Use a separate database for Vercel preview deployments, or test replies will lan
 Use fictional data. Create a scene and save a private draft with just a title. This browser tab also recovers unpublished edits on refresh when session storage is available. Explicitly save the draft before closing the tab. Published events use Indian Standard Time. The RSVP deadline defaults to the start and calendar entries default to three hours. Anyone with access to the preview and the invitation link can see the venue. A local link only works on the same machine.
 
 To try guest access, open the invitation in a separate browser profile. Refresh the host guest list to see changes. Cancelling replaces the invitation with a notice. Deleting permanently removes the event and its RSVPs.
+
+## Suits
+
+The first time a guest confirms they're going, a deck fans open and they pick one of four aces. The card flips to that suit's joker, then they land on the share screen. The suit becomes their logo in the header, saved with their RSVP and account.
+
+Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list.
+
+ Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images in public/cards are drawn by `node scripts/cards.mjs`.
 
 ## Guest questions
 
