@@ -1,12 +1,29 @@
 # Kya Scene Hai?
 
-Scene is a local party invitation app. Hosts can manage multiple events, guest lists and RSVP limits. Guests can reply without signing up, then save a personalised PNG pass or create a phone/password account.
+Scene is a party invitation app built with Next.js and Postgres. Hosts can manage multiple events, guest lists and RSVP limits. Guests can reply without signing up, then save a personalised PNG pass or create a phone/password account.
 
 ## Run locally
 
-Use Node 24 with built-in SQLite. Run `npm ci`, then `npm run dev -- -H 127.0.0.1`. Open http://127.0.0.1:3000/host to create an account. The sample invitation stays at the root. For a production build use `npm run build` and `npm start`. Stop the dev server before building.
+Use Node 24. You need a Postgres database: either Docker for a local one, or a connection string from a hosted provider.
 
-After building, run `npm test`. Set CHROMIUM_PATH if Chromium is outside /usr/bin/chromium. Tests use a separate temporary database and save screenshots in test-results. The sample RSVP cutoff is 16 January 2027 at 8 PM IST. Update the fixture in app/event.ts after the cutoff.
+1. Run `npm ci`.
+2. Copy `.env.example` to `.env.local`. With Docker, run `docker compose up -d --wait`. Otherwise replace `DATABASE_URL` with your hosted connection string.
+3. Run `npm run db:setup` to create the tables. It is safe to repeat.
+4. Run `npm run dev -- -H 127.0.0.1` and open http://127.0.0.1:3000/host to create an account.
+
+The sample invitation stays at the root. For a production build use `npm run build` and `npm start`. Stop the dev server before building.
+
+After building, run `npm test`. Tests use the Docker database unless TEST_DATABASE_URL is set, never DATABASE_URL. Each run creates its own schema and drops it afterwards. Set CHROMIUM_PATH if Chromium is outside /usr/bin/chromium, or run `npx playwright install chromium`. Screenshots are saved in test-results. The sample RSVP cutoff is 16 January 2027 at 8 PM IST. Update the fixture in app/event.ts after the cutoff.
+
+## Deploy
+
+This setup uses free plans only: Vercel Hobby, which is for personal, non-commercial use, and Neon Free for Postgres. Both have usage limits. Don't add a payment method or upgrade, and check the current limits before a large event.
+
+1. Create a Postgres database, for example on Neon, in Singapore. `vercel.json` runs the app there too. Change both together if you pick another region.
+2. Import this repository in Vercel and set `DATABASE_URL` to the pooled connection string.
+3. Deploy. The `vercel-build` script creates missing tables before building.
+
+Use a separate database for Vercel preview deployments, or test replies will land in the live guest lists.
 
 ## Hosting
 
@@ -14,11 +31,11 @@ Use fictional data. Create a scene and save a private draft with just a title. T
 
 To try guest access, open the invitation in a separate browser profile. Refresh the host guest list to see changes. Cancelling replaces the invitation with a notice. Deleting permanently removes the event and its RSVPs.
 
-## Local data
+## Data
 
-Records stay in .data/scene.sqlite unless SCENE_DATA overrides that directory. The first run migrates the old guest table to event-specific responses, retaining the original table as original_guests. A guest who clears cookies before registering cannot reclaim a reply by phone alone. Signing in rotates the session, so only the latest login stays active. Session cookies expire after 30 days.
+Records live in the Postgres database at DATABASE_URL. Replies saved by earlier versions in .data/scene.sqlite are not imported. A guest who clears cookies before registering cannot reclaim a reply by phone alone. Signing in rotates the session, so only the latest login stays active. Session cookies expire after 30 days.
 
-The app accepts Indian mobile numbers. It stores salted scrypt password hashes. Local accounts have no SMS verification. Only a local operator can issue recovery codes. Before public use, migrate SQLite to persistent storage, verify phone ownership, implement recovery and harden abuse limits. Vercel functions cannot persist this SQLite file.
+The app accepts Indian mobile numbers. It stores salted scrypt password hashes and limits login attempts per number. Accounts have no SMS verification. Only an operator with database access can issue recovery codes. SMS verification is left out because it needs a paid service, so treat phone numbers as self-reported. Automated RSVPs are not limited, so share invitation links only with people you trust.
 
 ## Independent guest replies
 
@@ -26,6 +43,6 @@ Turn on Add end time to provide an explicit end. Turning it off clears the value
 
 Copy invite link shares the event URL only. Each friend submits a separate RSVP and can type an optional inviter name. This name is self-reported and visible in the host guest list. Existing two-person passes keep their extra spot until the holder releases it or changes attendance. Friends still need access to the private preview while testing.
 
-## Local host recovery
+## Host recovery
 
-For the private prototype with exactly one event owner, run `npm run host-code` from the workspace after the app has initialised the database. Open the private file `.data/host-recovery.txt` and paste the code into **Forgot password?** on the host page. Keep that file out of version control and shared archives. It expires after an hour. A new code or successful login invalidates it. Resetting the password also invalidates earlier sessions. Use a verified recovery channel before deploying publicly.
+Run `npm run host-code` with DATABASE_URL set in `.env.local`. If there is more than one event owner, add their number: `npm run host-code -- 9876543210`. Confirm who is asking first, because the code gives full access to that account. Open the private file `.data/host-recovery.txt` and paste the code into **Forgot password?** on the host page. Keep that file out of version control and shared archives. It expires after an hour. A new code or successful login invalidates it. Resetting the password also invalidates earlier sessions. Use a verified recovery channel before deploying publicly.

@@ -3,7 +3,7 @@ import Invite from "../../Invite";
 import { notFound } from "next/navigation";
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
-  const party = publicEvent((await params).id);
+  const party = await publicEvent((await params).id);
   return {
     title:
       (party && party !== "cancelled" ? party.title : "Invitation") +
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 export default async function Page({ params }: Props) {
-  const party = publicEvent((await params).id);
+  const party = await publicEvent((await params).id);
   if (!party) notFound();
   if (party === "cancelled")
     return (

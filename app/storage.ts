@@ -1,97 +1,63 @@
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { database, Db, transaction } from "./db";
 import { isMapsLink, blank, Draft, instant, invitation, sample } from "./event";
-let connection: DatabaseSync;
-export function database() {
-  if (connection) return connection;
-  const dir = process.env.SCENE_DATA || ".data";
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(dir + "/scene.sqlite");
-  db.exec(`PRAGMA busy_timeout=3000;
- BEGIN IMMEDIATE;
- CREATE TABLE IF NOT EXISTS accounts(phone TEXT PRIMARY KEY,name TEXT,extra INTEGER,salt TEXT,hash BLOB,token TEXT UNIQUE,expires INTEGER);
- CREATE TABLE IF NOT EXISTS recovery(phone TEXT PRIMARY KEY,digest TEXT UNIQUE NOT NULL,expires INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS parties(id TEXT PRIMARY KEY,owner TEXT NOT NULL,status TEXT NOT NULL,details TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS responses(id INTEGER PRIMARY KEY AUTOINCREMENT,party TEXT NOT NULL,token TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,answer TEXT NOT NULL,extra INTEGER NOT NULL, UNIQUE(party,token),UNIQUE(party,phone));`);
-  if (
-    db
-      .prepare(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='guests'",
-      )
-      .get()
-  ) {
-    db.exec(
-      "INSERT INTO responses SELECT id,'sample',token,name,phone,answer,extra FROM guests; ALTER TABLE guests RENAME TO original_guests;",
-    );
-  }
-  if (
-    !db
-      .prepare(
-        "SELECT 1 FROM pragma_table_info('responses') WHERE name='invitedBy'",
-      )
-      .get()
-  ) {
-    db.exec(
-      "ALTER TABLE responses ADD COLUMN invitedBy TEXT NOT NULL DEFAULT ''",
-    );
-  }
-  db.exec("COMMIT");
-  connection = db;
-  return db;
-}
-export function publicEvent(id: string) {
+export async function publicEvent(id: string, db = database()) {
   if (id === "sample") return sample;
-  const row = database()
-    .prepare("SELECT details,status FROM parties WHERE id=?")
-    .get(id);
+  const row = await db.get(
+    "SELECT details,status FROM parties WHERE id=$1",
+    id,
+  );
   if (!row || row.status === "draft") return null;
   if (row.status === "cancelled") return "cancelled";
-  return invitation(JSON.parse(String(row.details)), id);
+  return invitation({ ...blank, ...row.details }, id);
 }
-export function dashboard(owner: string) {
+export async function dashboard(owner: string) {
   const db = database();
-  return db
-    .prepare(
-      "SELECT id,details,status FROM parties WHERE owner=? ORDER BY rowid DESC",
-    )
-    .all(owner)
-    .map((row) => ({
-      ...blank,
-      ...JSON.parse(String(row.details)),
-      id: row.id,
-      status: row.status,
-      guests: db
-        .prepare(
-          "SELECT id,name,phone,answer,extra,invitedBy FROM responses WHERE party=? ORDER BY id DESC",
-        )
-        .all(String(row.id))
-        .map((g) => ({ ...g, extra: Boolean(g.extra) })),
-    }));
+  const parties = await db.all(
+    "SELECT id,details,status FROM parties WHERE owner=$1 ORDER BY created DESC",
+    owner,
+  );
+  const guests = await db.all(
+    'SELECT party,id,name,phone,answer,extra,"invitedBy" FROM responses WHERE party=ANY($1) ORDER BY id DESC',
+    parties.map((row) => row.id),
+  );
+  return parties.map((row) => ({
+    ...blank,
+    ...row.details,
+    id: row.id,
+    status: row.status,
+    guests: guests
+      .filter((g) => g.party === row.id)
+      .map(({ party, ...g }) => ({ ...g, extra: Boolean(g.extra) })),
+  }));
 }
-export function update(
+export const update = (
+  owner: string,
+  action: string,
+  id: string,
+  input: Draft,
+) => transaction((db) => change(db, owner, action, id, input));
+async function change(
+  db: Db,
   owner: string,
   action: string,
   id: string,
   input: Draft,
 ) {
-  const db = database();
-  const existing = db
-    .prepare("SELECT status FROM parties WHERE id=? AND owner=?")
-    .get(id, owner);
+  // RSVPs take the same lock, so capacity and status can't change mid-check.
+  if (id) await db.lock(id);
+  const existing = await db.get(
+    "SELECT status FROM parties WHERE id=$1 AND owner=$2",
+    id,
+    owner,
+  );
   if (id && !existing) return "Scene not found.";
   if (action === "delete" && existing) {
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("DELETE FROM responses WHERE party=?").run(id);
-      db.prepare("DELETE FROM parties WHERE id=?").run(id);
-      db.exec("COMMIT");
-    } finally {
-      if (db.isTransaction) db.exec("ROLLBACK");
-    }
+    await db.all("DELETE FROM responses WHERE party=$1", id);
+    await db.all("DELETE FROM parties WHERE id=$1", id);
     return;
   }
   if (action === "cancel" && existing?.status === "published") {
-    db.prepare("UPDATE parties SET status='cancelled' WHERE id=?").run(id);
+    await db.all("UPDATE parties SET status='cancelled' WHERE id=$1", id);
     return;
   }
   if (
@@ -136,15 +102,18 @@ export function update(
     if (d.until && d.until <= d.when) return "End time must follow the start.";
     if (d.deadline > d.when) return "RSVPs must close by the start time.";
   }
-  const count = db
-    .prepare(
-      "SELECT sum(1+extra) total FROM responses WHERE party=? AND answer='Going'",
-    )
-    .get(id)!;
+  const count = await db.get(
+    "SELECT sum(1+extra) total FROM responses WHERE party=$1 AND answer='Going'",
+    id,
+  );
   if (Number(count.total) > d.capacity)
     return "This would exclude confirmed guests. Increase the capacity.";
   const key = id || crypto.randomUUID();
-  db.prepare(
-    "INSERT INTO parties VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET details=excluded.details,status=excluded.status",
-  ).run(key, owner, live ? "published" : "draft", JSON.stringify(d));
+  await db.all(
+    "INSERT INTO parties(id,owner,status,details) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET details=excluded.details,status=excluded.status",
+    key,
+    owner,
+    live ? "published" : "draft",
+    JSON.stringify(d),
+  );
 }

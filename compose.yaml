@@ -1,0 +1,12 @@
+# Local database only. The port isn't reachable from other machines.
+services:
+  db:
+    image: postgres:17
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_USER: scene
+      POSTGRES_PASSWORD: scene
+      POSTGRES_DB: scene
+    volumes: [data:/var/lib/postgresql/data]
+volumes:
+  data:
