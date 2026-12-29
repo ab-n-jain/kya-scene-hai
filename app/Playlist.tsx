@@ -4,7 +4,6 @@ import { Check, ExternalLink, Play, Plus, Search, X } from "lucide-react";
 import { Listed, Song, videoId } from "./songs";
 type State = {
   songs: Listed[];
-  canAdd: boolean;
   host: boolean;
   left: number | null;
   search: boolean;
@@ -109,9 +108,7 @@ export default function Playlist({ party }: { party: string }) {
   const full = left !== null && left <= 0;
   return (
     <div className="playlist">
-      {!state.canAdd ? (
-        <p>RSVP as Going or Maybe to add songs.</p>
-      ) : full ? (
+      {full ? (
         <p>You've added all your songs. Remove one to add another.</p>
       ) : (
         <form onSubmit={submit}>

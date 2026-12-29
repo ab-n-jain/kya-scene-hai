@@ -627,7 +627,8 @@ export default function Studio() {
                         <span>
                           Party playlist
                           <small>
-                            Guests search YouTube and add up to 5 songs each
+                            Guests who are going search YouTube and add up to 5
+                            songs each
                           </small>
                         </span>
                         <input

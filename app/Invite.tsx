@@ -328,7 +328,7 @@ export default function Invite({ party }: { party: Party }) {
             </a>
           )}
           <Description text={party.message} />
-          {party.playlist && (
+          {party.playlist && going && (
             <button className="share swiggy" onClick={() => open("songs")}>
               <Music size={18} />
               Party playlist
@@ -618,7 +618,7 @@ export default function Invite({ party }: { party: Party }) {
                   Thanks, {reply.name}. Your reply is saved as "{reply.answer}".
                 </p>
               )}
-              {party.playlist && reply.answer !== "Can't make it" && (
+              {party.playlist && going && (
                 <button
                   disabled={busy}
                   className="share friend-link"
@@ -663,17 +663,9 @@ export default function Invite({ party }: { party: Party }) {
                 Party playlist
               </h2>
               <Playlist party={party.id} />
-              {reply ? (
-                <button className="text" onClick={() => open("receipt")}>
-                  Back to my RSVP
-                </button>
-              ) : (
-                !closed && (
-                  <button className="primary" onClick={() => open("form")}>
-                    RSVP now
-                  </button>
-                )
-              )}
+              <button className="text" onClick={() => open("receipt")}>
+                Back to my RSVP
+              </button>
             </>
           )}
           {screen === "share" && (

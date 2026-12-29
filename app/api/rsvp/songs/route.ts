@@ -5,9 +5,11 @@ import { publicEvent } from "../../../storage";
 import { Song, SONGS_EACH, SONGS_MAX, videoId } from "../../../songs";
 import { canSearch, findVideo, searchYouTube } from "../../../youtube";
 const DAY = 86400000;
+const GOING_ONLY = "The playlist is only for guests who are going.";
 const fail = (error: string, status = 400) =>
   Response.json({ error }, { status });
 type Person = { host: boolean; guest: number | null };
+// The playlist is only for the host and guests who are going.
 async function person(party: string, db = database()): Promise<Person | null> {
   const token = (await cookies()).get("scene")?.value;
   if (!token) return null;
@@ -19,7 +21,7 @@ async function person(party: string, db = database()): Promise<Person | null> {
   );
   if (host) return { host: true, guest: null };
   const reply = await db.get(
-    "SELECT id FROM responses WHERE party=$1 AND token=$2 AND answer<>'Can''t make it' AND NOT EXISTS (SELECT 1 FROM accounts WHERE token=$2 AND expires<=$3)",
+    "SELECT id FROM responses WHERE party=$1 AND token=$2 AND answer='Going' AND NOT EXISTS (SELECT 1 FROM accounts WHERE token=$2 AND expires<=$3)",
     party,
     token,
     Date.now(),
@@ -30,23 +32,22 @@ async function open(party: string, db = database()) {
   const event = await publicEvent(party, db);
   return !!event && event !== "cancelled" && event.playlist;
 }
-async function list(party: string, me: Person | null) {
+async function list(party: string, me: Person) {
   const rows = await database().all(
     "SELECT s.video,s.title,s.channel,s.guest,r.name FROM songs s LEFT JOIN responses r ON r.id=s.guest WHERE s.party=$1 ORDER BY s.added,s.video",
     party,
   );
-  const mine = rows.filter((row) => me?.guest && row.guest === me.guest);
+  const mine = rows.filter((row) => me.guest && row.guest === me.guest);
   return Response.json(
     {
       songs: rows.map(({ guest, name, ...song }) => ({
         ...song,
-        mine: Boolean(me && guest === me.guest),
+        mine: guest === me.guest,
         // Guests don't see each other's names, only the host does.
-        ...(me?.host ? { by: name || "You" } : {}),
+        ...(me.host ? { by: name || "You" } : {}),
       })),
-      canAdd: Boolean(me),
-      host: Boolean(me?.host),
-      left: me?.host ? null : SONGS_EACH - mine.length,
+      host: me.host,
+      left: me.host ? null : SONGS_EACH - mine.length,
       search: canSearch(),
     },
     { headers: { "Cache-Control": "private,no-store" } },
@@ -55,7 +56,8 @@ async function list(party: string, me: Person | null) {
 export async function GET(request: Request) {
   const party = new URL(request.url).searchParams.get("event") || "";
   if (!(await open(party))) return fail("This party has no playlist.", 404);
-  return list(party, await person(party));
+  const me = await person(party);
+  return me ? list(party, me) : fail(GOING_ONLY, 401);
 }
 async function search(party: string, me: Person, input: unknown) {
   const query =
@@ -153,7 +155,7 @@ export async function POST(request: Request) {
   const data = await request.json().catch(() => null);
   if (!(await open(party))) return fail("This party has no playlist.", 404);
   const me = await person(party);
-  if (!me) return fail("RSVP first to add songs.", 401);
+  if (!me) return fail(GOING_ONLY, 401);
   if (data?.action === "search") return search(party, me, data.query);
   if (data?.action === "add") return add(party, me, data.video);
   if (data?.action === "remove" && videoId(data.video)) {

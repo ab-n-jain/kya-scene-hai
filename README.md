@@ -47,7 +47,7 @@ Guests who answer Maybe see the cards only once they switch to Going. Anyone who
 
 ## Party playlist
 
-Hosts switch on **Party playlist** on the second page of the scene editor. Guests who are going or maybe can then add up to 5 songs each, and hosts can add, remove and play all of them. Songs play in YouTube's own player, so ads may appear. Only the host sees who added what.
+Hosts switch on **Party playlist** on the second page of the scene editor. Only guests who are going can see it, and each can add up to 5 songs. If they change their reply, the playlist closes to them and their songs stay. Hosts can add, remove and play all of them. Songs play in YouTube's own player, so ads may appear. Only the host sees who added what.
 
 Searching needs a free YouTube key. Without one, guests can still paste YouTube or YouTube Music links.
 

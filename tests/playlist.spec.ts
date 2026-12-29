@@ -87,14 +87,27 @@ test("limits, permissions and shared searches", async ({
   const [a, b, stranger] = [await make(), await make(), await make()];
   // Off for a party means nothing is there.
   expect((await a.get(url(other))).status()).toBe(404);
-  // Anyone with the link can look, but only guests can add.
-  expect((await (await stranger.get(url(party))).json()).canAdd).toBe(false);
+  // Only the host and guests who are going can see it or add to it.
   const song = (n: number) => ({ action: "add", video: id(n) });
-  expect((await act(stranger, party, song(1))).status()).toBe(401);
-  await join(stranger, party, "Can't make it");
-  expect((await act(stranger, party, song(1))).status()).toBe(401);
+  const shut = async () => {
+    expect((await stranger.get(url(party))).status()).toBe(401);
+    expect((await act(stranger, party, song(1))).status()).toBe(401);
+  };
+  await shut();
+  const reply = (answer: string) =>
+    stranger.post("/api/rsvp?event=" + party, {
+      data: { name: "Unsure", phone: "9499999999", answer },
+    });
+  for (const answer of ["Can't make it", "Maybe"]) {
+    await reply(answer);
+    await shut();
+  }
+  await reply("Going");
+  expect((await stranger.get(url(party))).ok()).toBe(true);
+  await reply("Maybe");
+  await shut();
   await join(a, party);
-  await join(b, party, "Maybe");
+  await join(b, party);
   // The same search is only sent to YouTube once.
   searches = [];
   for (const [guest, query] of [
@@ -212,17 +225,21 @@ for (const width of [390, 1440])
       await guest.goto("/invite/" + party);
       const tap = (name: string) =>
         guest.getByRole("button", { name, exact: true }).click();
-      await tap("Party playlist");
-      await expect(guest.getByText("to add songs")).toBeVisible();
-      await guest
-        .locator("dialog")
-        .getByRole("button", { name: "RSVP now" })
-        .click();
+      const link = guest.locator("main").getByText("Party playlist");
+      await tap("RSVP now");
+      await expect(link).toHaveCount(0);
       await guest.locator("[name=name]").fill("Neha Singh");
       await guest
         .locator("[name=phone]")
         .fill(width === 390 ? "9444000001" : "9444000002");
+      await guest.getByText("Maybe", { exact: true }).click();
       await tap("Confirm RSVP");
+      await expect(guest.getByText("You're a maybe")).toBeVisible();
+      await expect(guest.getByText(/playlist/i)).toHaveCount(0);
+      await tap("Change RSVP");
+      await guest.getByText("Going", { exact: true }).click();
+      await tap("Update RSVP");
+      await expect(link).toHaveCount(1);
       await tap("Add songs to the playlist");
       const box = guest.getByRole("searchbox");
       await box.fill("Kala Chashma");
