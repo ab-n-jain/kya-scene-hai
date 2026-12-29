@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { Party, options, posterUrl, Reply, Answers } from "./event";
 import Header from "./Header";
+import Description from "./Description";
 import Deck, { Problem } from "./Deck";
 import { Suit } from "./suits";
 import Questions from "./Questions";
@@ -321,7 +322,7 @@ export default function Invite({ party }: { party: Party }) {
               Open address in Swiggy
             </a>
           )}
-          <p>{party.message}</p>
+          <Description text={party.message} />
           <div className="action">
             {!loaded && error ? (
               <button className="primary" onClick={load}>

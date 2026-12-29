@@ -31,6 +31,10 @@ Use fictional data. Create a scene and save a private draft with just a title. T
 
 To try guest access, open the invitation in a separate browser profile. Refresh the host guest list to see changes. Cancelling replaces the invitation with a notice. Deleting permanently removes the event and its RSVPs.
 
+## Descriptions
+
+Long notes to guests show their first three lines with a **Read more** button, on the invitation and in the host's preview.
+
 ## Suits
 
 Hosts switch on **Card teams** on the second page of the scene editor. It's off by default, and everything below applies only when it's on. Switching it off hides the teams but keeps the suits guests picked.
@@ -39,7 +43,7 @@ The first time a guest confirms they're going, a deck fans open and they pick on
 
 Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list.
 
-Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images in public/cards are drawn by `node scripts/cards.mjs`.
+Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`.
 
 ## Guest questions
 

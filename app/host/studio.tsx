@@ -17,6 +17,7 @@ import {
 } from "../event";
 import { preparePoster } from "../poster";
 import Questions from "../Questions";
+import Description from "../Description";
 import Header, { SuitIcon } from "../Header";
 import Deck, { Problem } from "../Deck";
 import { isSuit, suitNames, suits } from "../suits";
@@ -829,7 +830,7 @@ export default function Studio() {
                         <Bike size={16} /> Open address in Swiggy
                       </a>
                     )}
-                    <div>{draft.message}</div>
+                    <Description text={draft.message} />
                   </div>
                 )}
                 <a className="jump" href="#edit">
@@ -920,7 +921,7 @@ export default function Studio() {
                   <div className="teams" role="group" aria-label="Teams">
                     {suitNames.map((suit) => (
                       <span key={suit}>
-                        <SuitIcon suit={suit} size={20} />
+                        <SuitIcon suit={suit} size={26} />
                         {suits[suit].label}{" "}
                         <b>
                           {current.guests.reduce(
@@ -983,7 +984,7 @@ export default function Studio() {
                           isSuit(g.suit) &&
                           g.answer === "Going" && (
                             <span className="team">
-                              <SuitIcon suit={g.suit} size={16} />
+                              <SuitIcon suit={g.suit} size={22} />
                               {suits[g.suit].label}
                             </span>
                           )}

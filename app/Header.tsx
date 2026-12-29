@@ -13,17 +13,16 @@ export function Asterisk({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
-export function SuitIcon({ suit, size = 26 }: { suit: string; size?: number }) {
-  if (!isSuit(suit)) return <UserRound size={size - 4} />;
+export function SuitIcon({ suit, size = 32 }: { suit: string; size?: number }) {
+  if (!isSuit(suit)) return <UserRound size={22} />;
   return (
-    <svg
+    <img
+      className="suit"
+      src={`/cards/icon-${suit}.webp`}
       width={size}
       height={size}
-      viewBox="-56 -56 112 112"
-      aria-hidden="true"
-    >
-      <path d={suits[suit].path} fill={suits[suit].color} />
-    </svg>
+      alt=""
+    />
   );
 }
 export default function Header({

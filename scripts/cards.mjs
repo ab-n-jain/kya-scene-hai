@@ -1,4 +1,4 @@
-// Draws the card images in public/cards. Only needed when changing the artwork.
+// Draws the card images and suit icons in public/cards. Only needed when changing the artwork.
 // Run: node scripts/cards.mjs (uses the Chromium that Playwright finds, or CHROMIUM_PATH)
 import { chromium } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -90,16 +90,40 @@ const corners = (name, letter) => {
   const one = `<text x="92" y="136" text-anchor="middle" font-family="Shrikhand" font-size="78" fill="${suits[name].color}">${letter}</text>${suit(name, 92, 178, 50)}`;
   return `${one}<g transform="rotate(180 ${W / 2} ${H / 2})">${one}</g>`;
 };
-const ace = (name) => {
+// The outlined, shiny suit in the middle of each ace, also used for the icons.
+const shines = {
+  hearts: "M205 345Q212 312 240 304M200 375Q200 368 201 364",
+  spades: "M206 470Q202 440 228 416M212 492L211 489",
+  diamonds: "M236 400Q262 372 280 340M226 412L222 416",
+  clubs: "M196 420Q200 396 222 388M198 440L197 437",
+};
+const bigSuit = (name, line = 2.4, shine = 13, light = "#f7efe0") => {
   const { path, color } = suits[name];
+  return `<g transform="translate(300 420) rotate(-4) scale(3)"><path d="${path}" fill="${color}"/>
+<path d="${path}" transform="translate(2.5 -2)" fill="none" stroke="${name === "spades" ? light : NAVY}" stroke-width="${line}" stroke-linejoin="round"/></g>
+<path d="${shines[name]}" fill="none" stroke="#fff8ea" stroke-width="${shine}" stroke-linecap="round"/>`;
+};
+// Icons are shown very small, so their lines and texture are bolder. Cream
+// outlines would vanish on the light pages, so the spade gets a blue one.
+const ICON = 160;
+const icon = (name) => `
+<svg xmlns="http://www.w3.org/2000/svg" width="${ICON}" height="${ICON}" viewBox="122 242 356 356">
+<filter id="crayon" x="-20%" y="-20%" width="140%" height="140%">
+<feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="slow"/>
+<feDisplacementMap in="SourceGraphic" in2="slow" scale="16" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
+<feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="9" result="fine"/>
+<feDisplacementMap in="wobble" in2="fine" scale="12" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+<feColorMatrix in="fine" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 -1.9" result="grain"/>
+<feComposite in="rough" in2="grain" operator="in"/>
+</filter>
+<g filter="url(#crayon)">${bigSuit(name, 5, 20, "#7f93d8")}</g></svg>`;
+const ace = (name) => {
   const extra = name === "hearts" ? NAVY : RED;
   return frame(
     themes[name].paper,
     themes[name].check,
     `${corners(name, "A")}
-<g transform="translate(300 420) rotate(-4) scale(3)"><path d="${path}" fill="${color}"/>
-<path d="${path}" transform="translate(2.5 -2)" fill="none" stroke="${name === "spades" ? "#f7efe0" : NAVY}" stroke-width="2.4" stroke-linejoin="round"/></g>
-${{ hearts: '<path d="M205 345Q212 312 240 304M200 375Q200 368 201 364"', spades: '<path d="M206 470Q202 440 228 416M212 492L211 489"', diamonds: '<path d="M236 400Q262 372 280 340M226 412L222 416"', clubs: '<path d="M196 420Q200 396 222 388M198 440L197 437"' }[name]} fill="none" stroke="#fff8ea" stroke-width="13" stroke-linecap="round"/>
+${bigSuit(name)}
 ${burst(440, 155, 48, extra)}${burst(142, 706, 40, extra)}
 ${star(300, 130, 26)}${star(462, 575, 24)}${star(118, 330, 22)}${star(330, 712, 24)}
 ${note(200, 185)}${note(395, 630, 0.95)}
@@ -164,13 +188,19 @@ ${star(300, 200, 34)}${star(300, 645, 34)}${star(140, 420, 26)}${star(462, 420, 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
-const page = await browser.newPage({ viewport: { width: W, height: H } });
+const page = await browser.newPage();
 const cards = { back };
 for (const name of Object.keys(suits)) {
   cards["ace-" + name] = ace(name);
   cards["joker-" + name] = joker(name);
+  cards["icon-" + name] = icon(name);
 }
 for (const [name, svg] of Object.entries(cards)) {
+  await page.setViewportSize(
+    name.startsWith("icon-")
+      ? { width: ICON, height: ICON }
+      : { width: W, height: H },
+  );
   await page.setContent(
     `<style>@font-face{font-family:Shrikhand;src:url(data:font/woff2;base64,${font})}*{margin:0}svg{display:block}</style><b style="font-family:Shrikhand;position:absolute;opacity:0">A</b>${svg}`,
   );

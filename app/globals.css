@@ -650,6 +650,38 @@ header nav {
   font-size: 15px;
 }
 
+.description {
+  margin: 1em 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.description .short {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+/* Blank lines would waste the few lines that show. */
+.description .joined {
+  white-space: normal;
+}
+.description button {
+  gap: 4px;
+  padding: 0;
+  color: #a12e20;
+  font-size: 15px;
+}
+.description button:hover {
+  background: none;
+  text-decoration: underline;
+}
+.description svg {
+  transition: transform 0.2s;
+}
+.description [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 /* Cards. Only transform and opacity move, so phones can animate them smoothly. */
 .stage {
   --w: min(66vw, 290px, 38svh);
