@@ -29,6 +29,10 @@ export default defineConfig({
     env: {
       DATABASE_URL: (process.env.SCENE_TEST_URL = url.href),
       SCENE_TEST_SCHEMA: schema,
+      YOUTUBE_API_KEY: "test-key",
+      // tests/playlist.spec.ts runs a stand-in for YouTube here.
+      YOUTUBE_TEST_URL: (process.env.YOUTUBE_TEST_URL =
+        "http://127.0.0.1:" + (Number(port) + 1000)),
       SCENE_DATA: (process.env.SCENE_TEST_DIR ??= mkdtempSync(
         tmpdir() + "/scene-test-",
       )),

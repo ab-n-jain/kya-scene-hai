@@ -18,6 +18,7 @@ import {
 import { preparePoster } from "../poster";
 import Questions from "../Questions";
 import Description from "../Description";
+import Playlist from "../Playlist";
 import Header, { SuitIcon } from "../Header";
 import Deck, { Problem } from "../Deck";
 import { isSuit, suitNames, suits } from "../suits";
@@ -338,7 +339,10 @@ export default function Studio() {
         .includes(search.trim().toLowerCase()),
   );
   function field(
-    key: Exclude<keyof Draft, "message" | "poster" | "questions" | "teams">,
+    key: Exclude<
+      keyof Draft,
+      "message" | "poster" | "questions" | "teams" | "playlist"
+    >,
     label: string,
     type = "text",
     placeholder = "",
@@ -614,6 +618,25 @@ export default function Studio() {
                           checked={Boolean(draft.teams)}
                           onChange={(e) =>
                             edit({ ...draft, teams: e.target.checked })
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="ask">
+                      <label className="end-toggle">
+                        <span>
+                          Party playlist
+                          <small>
+                            Guests search YouTube and add up to 5 songs each
+                          </small>
+                        </span>
+                        <input
+                          role="switch"
+                          type="checkbox"
+                          aria-label="Party playlist"
+                          checked={Boolean(draft.playlist)}
+                          onChange={(e) =>
+                            edit({ ...draft, playlist: e.target.checked })
                           }
                         />
                       </label>
@@ -1012,6 +1035,12 @@ export default function Studio() {
                   ))
                 )}
               </>
+            )}
+            {current.playlist && current.status === "published" && (
+              <section aria-labelledby="playlist">
+                <h2 id="playlist">Party playlist</h2>
+                <Playlist party={current.id} />
+              </section>
             )}
             <div className="controls danger">
               {current.status === "published" && (

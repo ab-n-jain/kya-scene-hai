@@ -89,6 +89,7 @@ async function change(
   if (action === "delete" && existing) {
     await db.all("DELETE FROM responses WHERE party=$1", id);
     await db.all("DELETE FROM posters WHERE party=$1", id);
+    await db.all("DELETE FROM songs WHERE party=$1", id);
     await db.all("DELETE FROM parties WHERE id=$1", id);
     return;
   }
@@ -108,7 +109,8 @@ async function change(
       key === "capacity" ||
       key === "poster" ||
       key === "questions" ||
-      key === "teams"
+      key === "teams" ||
+      key === "playlist"
     )
       continue;
     const link = key === "mapsUrl" || key === "swiggyUrl";
@@ -129,8 +131,9 @@ async function change(
   );
   if (!questions) return "Check your guest questions.";
   d.questions = questions;
-  // A page opened before this switch existed doesn't send it.
+  // A page opened before these switches existed doesn't send them.
   d.teams = Boolean(input.teams ?? existing?.details.teams);
+  d.playlist = Boolean(input.playlist ?? existing?.details.playlist);
   const saved = existing?.details.poster || "";
   // A page opened before posters existed doesn't send one, so keep what's saved.
   d.poster = input.poster ?? saved;

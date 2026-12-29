@@ -28,7 +28,11 @@ CREATE INDEX IF NOT EXISTS responses_token ON responses(token);
 CREATE TABLE IF NOT EXISTS posters(id TEXT PRIMARY KEY, party TEXT NOT NULL, data BYTEA NOT NULL);
 CREATE INDEX IF NOT EXISTS posters_party ON posters(party);
 CREATE TABLE IF NOT EXISTS attempts(phone TEXT NOT NULL, at BIGINT NOT NULL);
-CREATE INDEX IF NOT EXISTS attempts_phone ON attempts(phone,at);`);
+CREATE INDEX IF NOT EXISTS attempts_phone ON attempts(phone,at);
+CREATE TABLE IF NOT EXISTS songs(
+  party TEXT NOT NULL, video TEXT NOT NULL, title TEXT NOT NULL, channel TEXT NOT NULL,
+  guest INTEGER, added TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(), PRIMARY KEY(party,video));
+CREATE TABLE IF NOT EXISTS searches(query TEXT PRIMARY KEY, results JSONB NOT NULL, at BIGINT NOT NULL);`);
   await db.query("COMMIT");
   console.log("Database is ready.");
 } finally {

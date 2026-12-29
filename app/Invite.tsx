@@ -11,6 +11,7 @@ import {
   Check,
   Copy,
   MessageCircle,
+  Music,
   CalendarPlus,
   Send,
   Bike,
@@ -18,11 +19,12 @@ import {
 import { Party, options, posterUrl, Reply, Answers } from "./event";
 import Header, { SuitIcon } from "./Header";
 import Description from "./Description";
+import Playlist from "./Playlist";
 import Deck, { Problem } from "./Deck";
 import { isSuit, Suit, suits } from "./suits";
 import Questions from "./Questions";
 
-type Screen = "register" | "login" | "form" | "receipt" | "share";
+type Screen = "register" | "login" | "form" | "receipt" | "share" | "songs";
 function Lines() {
   return (
     <svg
@@ -326,6 +328,12 @@ export default function Invite({ party }: { party: Party }) {
             </a>
           )}
           <Description text={party.message} />
+          {party.playlist && (
+            <button className="share swiggy" onClick={() => open("songs")}>
+              <Music size={18} />
+              Party playlist
+            </button>
+          )}
           <div className="action">
             {!loaded && error ? (
               <button className="primary" onClick={load}>
@@ -610,6 +618,16 @@ export default function Invite({ party }: { party: Party }) {
                   Thanks, {reply.name}. Your reply is saved as "{reply.answer}".
                 </p>
               )}
+              {party.playlist && reply.answer !== "Can't make it" && (
+                <button
+                  disabled={busy}
+                  className="share friend-link"
+                  onClick={() => open("songs")}
+                >
+                  <Music size={17} />
+                  Add songs to the playlist
+                </button>
+              )}
               {going && !closed && !reply.extra && (
                 <button
                   disabled={busy}
@@ -636,6 +654,25 @@ export default function Invite({ party }: { party: Party }) {
                 >
                   Change RSVP
                 </button>
+              )}
+            </>
+          )}
+          {screen === "songs" && (
+            <>
+              <h2 id="heading" tabIndex={-1}>
+                Party playlist
+              </h2>
+              <Playlist party={party.id} />
+              {reply ? (
+                <button className="text" onClick={() => open("receipt")}>
+                  Back to my RSVP
+                </button>
+              ) : (
+                !closed && (
+                  <button className="primary" onClick={() => open("form")}>
+                    RSVP now
+                  </button>
+                )
               )}
             </>
           )}

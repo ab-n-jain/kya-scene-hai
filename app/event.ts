@@ -82,6 +82,8 @@ export const blank = {
   questions: noQuestions,
   // Guests who are going pick a suit card, which puts them in a team.
   teams: false,
+  // Guests can add YouTube songs to a shared playlist.
+  playlist: false,
 };
 export const POSTER_BYTES = 1_000_000;
 export const posterUrl = (poster: string) =>
@@ -131,6 +133,7 @@ export function invitation(d: Draft, id: string) {
     poster: d.poster || "",
     questions: { ...noQuestions, ...d.questions },
     teams: Boolean(d.teams),
+    playlist: Boolean(d.playlist),
     start,
     end: d.until
       ? instant(d.until)

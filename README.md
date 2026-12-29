@@ -1,6 +1,6 @@
 # Kya Scene Hai?
 
-Scene is a party invitation app built with Next.js and Postgres. Hosts can manage multiple events, guest lists and RSVP limits. Guests can reply without signing up, then save a personalised PNG pass or create a phone/password account.
+Scene is a party invitation app built with Next.js and Postgres. Hosts can manage multiple events, guest lists and RSVP limits. Guests can reply without signing up, then save a personalised image to share or create a phone/password account.
 
 ## Run locally
 
@@ -44,6 +44,18 @@ The first time a guest confirms they're going, a deck fans open and they pick on
 Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list, and guests see theirs on the card they can download and share. That card is only for fun and isn't needed for entry.
 
 Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`.
+
+## Party playlist
+
+Hosts switch on **Party playlist** on the second page of the scene editor. Guests who are going or maybe can then add up to 5 songs each, and hosts can add, remove and play all of them. Songs play in YouTube's own player, so ads may appear. Only the host sees who added what.
+
+Searching needs a free YouTube key. Without one, guests can still paste YouTube or YouTube Music links.
+
+1. In the Google Cloud console, create a project and enable **YouTube Data API v3**. No billing account is needed.
+2. Create an API key and restrict it to YouTube Data API v3.
+3. Add it in Vercel as the environment variable `YOUTUBE_API_KEY`, then redeploy. Never commit it.
+
+Google allows 100 free searches a day per project. To make them last, results are shared between guests for a day, and each guest gets 10 new searches a day. When they run out, pasting links still works.
 
 ## Guest questions
 

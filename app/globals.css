@@ -949,3 +949,69 @@ body:has(.welcome) header {
   font-size: 17px;
   font-weight: 700;
 }
+.playlist h3 {
+  margin: 22px 0 6px;
+  font-size: 20px;
+  text-align: left;
+}
+.playlist ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.song {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.song img {
+  object-fit: cover;
+  border-radius: 6px;
+  background: #ffe3d8;
+  flex: none;
+}
+.song span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.song b,
+.song small {
+  display: block;
+  line-height: 1.35;
+}
+.playlist small,
+.playlist [role="status"] {
+  text-align: left;
+}
+.song b {
+  font-size: 15px;
+}
+.playlist .round {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.playlist iframe {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 14px;
+  margin: 10px 0;
+}
