@@ -337,7 +337,7 @@ export default function Studio() {
         .includes(search.trim().toLowerCase()),
   );
   function field(
-    key: Exclude<keyof Draft, "message" | "poster" | "questions">,
+    key: Exclude<keyof Draft, "message" | "poster" | "questions" | "teams">,
     label: string,
     type = "text",
     placeholder = "",
@@ -597,6 +597,26 @@ export default function Studio() {
                           choices(key)}
                       </div>
                     ))}
+                    <div className="ask">
+                      <label className="end-toggle">
+                        <span>
+                          Card teams
+                          <small>
+                            Guests who are going pick a suit card, which splits
+                            them into four even teams
+                          </small>
+                        </span>
+                        <input
+                          role="switch"
+                          type="checkbox"
+                          aria-label="Card teams"
+                          checked={Boolean(draft.teams)}
+                          onChange={(e) =>
+                            edit({ ...draft, teams: e.target.checked })
+                          }
+                        />
+                      </label>
+                    </div>
                   </>
                 ) : (
                   <>
@@ -896,7 +916,7 @@ export default function Studio() {
                     </div>
                   ))}
                 </div>
-                {current.guests.some((g) => g.suit && g.answer === "Going") && (
+                {current.teams && (
                   <div className="teams" role="group" aria-label="Teams">
                     {suitNames.map((suit) => (
                       <span key={suit}>
@@ -959,12 +979,14 @@ export default function Studio() {
                           {g.name}
                           {g.extra ? " +1" : ""}
                         </strong>
-                        {isSuit(g.suit) && g.answer === "Going" && (
-                          <span className="team">
-                            <SuitIcon suit={g.suit} size={16} />
-                            {suits[g.suit].label}
-                          </span>
-                        )}
+                        {current.teams &&
+                          isSuit(g.suit) &&
+                          g.answer === "Going" && (
+                            <span className="team">
+                              <SuitIcon suit={g.suit} size={16} />
+                              {suits[g.suit].label}
+                            </span>
+                          )}
                         <br />
                         +91 {g.phone}
                         {g.invitedBy && (

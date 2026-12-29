@@ -845,6 +845,20 @@ header nav {
   margin: 12px auto 0;
   padding: 0 20px;
 }
+/* Fills the screen exactly, so nothing is left over below the last line. */
+body:has(.welcome) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+body:has(.welcome) header {
+  width: 100%;
+}
+.welcome {
+  flex: 1;
+  margin-block: 0;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
 .welcome .stage {
   --w: min(58vw, 300px);
   --gap: min(18.5vw, 92px);
@@ -856,7 +870,14 @@ header nav {
 }
 @media (max-width: 800px) {
   .welcome {
+    display: flex;
+    flex-direction: column;
     text-align: center;
+  }
+  .welcome .stage {
+    --w: min(66vw, 300px, 42svh);
+    flex: 1;
+    min-height: calc(var(--w) * 0.95);
   }
   .welcome .script {
     justify-content: center;

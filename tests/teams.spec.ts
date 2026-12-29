@@ -1,6 +1,7 @@
 import { test, expect, APIRequestContext } from "@playwright/test";
 import { newParty } from "./helpers";
 import { openSuits } from "../app/suits";
+import { blank } from "../app/event";
 const all = ["hearts", "spades", "diamonds", "clubs"];
 let phone = 9700000000;
 const url = (party: string) => "/api/rsvp?event=" + party;
@@ -162,4 +163,97 @@ test("closed suits leave the deck, even mid-pick", async ({
   await expect(
     page.getByRole("button", { name: "Account, diamonds" }),
   ).toBeAttached();
+});
+test("cards only play when the host switches teams on", async ({
+  page,
+  playwright,
+  baseURL,
+}) => {
+  const host = "/api/rsvp?host";
+  await page.request.post(host, {
+    data: {
+      action: "register",
+      name: "Asha",
+      phone: String(++phone),
+      password: "private-test-only",
+    },
+  });
+  const save = async (details: object, id = "") => {
+    const result = await page.request.post(host, {
+      data: { manage: "publish", id, details },
+    });
+    expect(result.ok()).toBe(true);
+    return (await result.json()).events[0];
+  };
+  // Parties saved without the switch, like older ones, have it off.
+  const { teams: _, ...old } = blank;
+  const scene = await save({
+    ...old,
+    title: "Quiet dinner",
+    host: "Asha",
+    venue: "Home",
+    city: "Pune",
+    when: "2030-08-24T20:00",
+  });
+  expect(scene.teams).toBe(false);
+  const context = await playwright.request.newContext({ baseURL });
+  const number = ++phone;
+  const first = await reply(context, scene.id, number);
+  expect(first.teams).toBeNull();
+  expect((await pick(context, scene.id, "hearts")).status()).toBe(409);
+
+  // In the browser, a guest goes straight to their pass.
+  const guest = await page.context().browser()!.newPage({ baseURL });
+  await guest.goto("/invite/" + scene.id);
+  await guest.getByText("RSVP now").click();
+  await guest.locator("[name=name]").fill("Neha");
+  await guest.locator("[name=phone]").fill(String(++phone));
+  await guest.getByText("Confirm RSVP").click();
+  await expect(guest.locator(".ticket")).toBeVisible();
+  await expect(guest.locator(".deal")).toHaveCount(0);
+
+  // The host switches it on in the editor.
+  await page.goto("/host");
+  await page.getByText("Quiet dinner").click();
+  await expect(page.getByRole("group", { name: "Teams" })).toHaveCount(0);
+  const flip = async () => {
+    await page.getByRole("button", { name: "Edit scene" }).click();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("switch", { name: "Card teams" }).click();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator(".summary")).toBeVisible();
+  };
+  await flip();
+  await expect(page.getByRole("group", { name: "Teams" })).toBeVisible();
+  expect((await pick(context, scene.id, "hearts")).ok()).toBe(true);
+  // Guests who had already said they're going can pick from the menu.
+  await guest.reload();
+  await guest.getByRole("button", { name: "Account" }).click();
+  await guest.getByRole("button", { name: "Pick your suit" }).click();
+  await expect(
+    guest.getByRole("button", { name: "Ace of hearts" }),
+  ).toBeEnabled();
+
+  // Switched off mid-pick, the guest can still leave the cards.
+  await flip();
+  await expect(page.getByRole("group", { name: "Teams" })).toHaveCount(0);
+  await guest.waitForTimeout(1300);
+  await guest.getByRole("button", { name: "Ace of clubs" }).click();
+  await guest.waitForTimeout(1200);
+  await guest.locator(".chosen").click();
+  await guest.getByRole("button", { name: "Invite your friends" }).click();
+  await expect(guest.locator(".deal [role=alert]")).toContainText(
+    "isn't using card teams",
+  );
+  await guest.getByRole("button", { name: "Skip for now" }).click();
+  await expect(guest.getByLabel("Invitation link")).toBeVisible();
+
+  // Picks survive being switched off, including through an RSVP update.
+  await reply(context, scene.id, number);
+  await flip();
+  await expect(page.getByRole("group", { name: "Teams" })).toContainText(
+    "Hearts 1",
+  );
+  await guest.close();
+  await context.dispose();
 });

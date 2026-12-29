@@ -80,6 +80,8 @@ export const blank = {
   // A saved poster's ID, a new JPEG data URL waiting to be saved, or empty.
   poster: "",
   questions: noQuestions,
+  // Guests who are going pick a suit card, which puts them in a team.
+  teams: false,
 };
 export const POSTER_BYTES = 1_000_000;
 export const posterUrl = (poster: string) =>
@@ -128,6 +130,7 @@ export function invitation(d: Draft, id: string) {
     swiggyUrl: d.swiggyUrl || "",
     poster: d.poster || "",
     questions: { ...noQuestions, ...d.questions },
+    teams: Boolean(d.teams),
     start,
     end: d.until
       ? instant(d.until)

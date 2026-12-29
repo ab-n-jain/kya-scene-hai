@@ -104,7 +104,13 @@ async function change(
     return "Invalid change.";
   const d = { ...blank };
   for (const key of Object.keys(blank) as (keyof Draft)[]) {
-    if (key === "capacity" || key === "poster" || key === "questions") continue;
+    if (
+      key === "capacity" ||
+      key === "poster" ||
+      key === "questions" ||
+      key === "teams"
+    )
+      continue;
     const link = key === "mapsUrl" || key === "swiggyUrl";
     const value = link ? (input[key] ?? "") : input[key];
     if (
@@ -123,6 +129,8 @@ async function change(
   );
   if (!questions) return "Check your guest questions.";
   d.questions = questions;
+  // A page opened before this switch existed doesn't send it.
+  d.teams = Boolean(input.teams ?? existing?.details.teams);
   const saved = existing?.details.poster || "";
   // A page opened before posters existed doesn't send one, so keep what's saved.
   d.poster = input.poster ?? saved;

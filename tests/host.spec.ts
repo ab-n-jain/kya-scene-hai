@@ -76,6 +76,11 @@ for (const width of [390, 1440])
     await page.getByLabel("Capacity").fill("2");
     await snap("editor");
     await click("Next");
+    await page.getByRole("switch", { name: "Card teams" }).click();
+    await page.screenshot({
+      path: `test-results/teams-switch${width}.png`,
+      fullPage: true,
+    });
     await click("Publish invite");
     await expect(page.getByText("Copy link")).toBeVisible();
     await guest.goto(url);

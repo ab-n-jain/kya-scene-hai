@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { blank, noQuestions } from "../app/event";
-import { skipToPass } from "./helpers";
 const api = "/api/rsvp?host";
 for (const width of [390, 1440])
   test(
@@ -107,7 +106,7 @@ for (const width of [390, 1440])
       await expect(guest.getByLabel("Message for the host")).toBeVisible();
       await guest.getByText("Going", { exact: true }).click();
       await tap("Confirm RSVP");
-      await skipToPass(guest);
+      await expect(guest.locator(".ticket")).toBeVisible();
       await expect(guest.locator(".ticket")).toBeVisible();
       expect((await event()).guests[0].answers).toEqual({
         food: ["Eggs are fine"],
@@ -135,7 +134,7 @@ for (const width of [390, 1440])
       ).toHaveAttribute("aria-pressed", "true");
       await expect(guest.getByLabel("Suggest a song")).toHaveCount(0);
       await tap("Update RSVP");
-      await skipToPass(guest);
+      await expect(guest.locator(".ticket")).toBeVisible();
       await expect(guest.locator(".ticket")).toBeVisible();
       expect((await event()).guests[0].answers).toEqual({
         food: ["Eggs are fine"],

@@ -149,6 +149,20 @@ for (const width of [390, 1440])
     await expect(page.locator("h1")).toHaveText("Kya scene hai?");
     await page.waitForTimeout(2200);
     await page.screenshot({ path: `test-results/welcome${width}.png` });
+    // The page fits the screen, and on phones the last line sits at the bottom.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - innerHeight,
+      ),
+    ).toBe(0);
+    if (width === 390) {
+      const logo = (await page.locator(".logo").boundingBox())!;
+      const badge = (await page.locator(".badge").boundingBox())!;
+      expect(logo.x).toBeLessThan(30);
+      expect(badge.x + badge.width).toBeGreaterThan(width - 30);
+      const note = (await page.locator(".welcome small").boundingBox())!;
+      expect(760 - note.y - note.height).toBeLessThanOrEqual(24);
+    }
     await audit(page);
     await page.getByRole("link", { name: "Host a scene" }).click();
     await expect(page.locator("h1")).toHaveText("Welcome back");

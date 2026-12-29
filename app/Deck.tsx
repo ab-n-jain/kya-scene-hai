@@ -173,6 +173,11 @@ export default function Deck({
     // Try again on the next press.
     saving.current = undefined;
   }
+  const skip = (
+    <button className="text" onClick={done}>
+      Skip for now
+    </button>
+  );
   return (
     <dialog
       ref={dialog}
@@ -235,12 +240,10 @@ export default function Deck({
             {error ? "Try again" : finish}
           </button>
         ) : (
-          !picked && (
-            <button className="text" onClick={done}>
-              Skip for now
-            </button>
-          )
+          !picked && skip
         )}
+        {/* A way out if the suit can't be saved. */}
+        {flipped && error && skip}
       </div>
     </dialog>
   );

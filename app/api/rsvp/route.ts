@@ -68,6 +68,10 @@ async function openTeams(party: string, token: string, db = database()) {
     Object.fromEntries(rows.map((row) => [row.suit, Number(row.total)])),
   );
 }
+async function hasTeams(party: string, db = database()) {
+  const event = await publicEvent(party, db);
+  return !!event && event !== "cancelled" && event.teams;
+}
 async function snapshot(token?: string, party = "") {
   const reply = await current(token, party);
   return Response.json(
@@ -77,7 +81,10 @@ async function snapshot(token?: string, party = "") {
       suit: reply?.suit || (await logoOf(token)),
       // Set while a guest who is going still has to pick a team.
       teams:
-        token && reply?.answer === "Going" && !reply.suit
+        token &&
+        reply?.answer === "Going" &&
+        !reply.suit &&
+        (await hasTeams(party))
           ? await openTeams(party, token)
           : null,
     },
@@ -90,6 +97,8 @@ async function pickSuit(token: string, party: string, suit: Suit) {
     if (party) {
       // One pick at a time per party, so two guests can't unbalance the teams.
       await db.lock(party);
+      if (!(await hasTeams(party, db)))
+        return fail("The host isn't using card teams for this party.", 409);
       const reply = await current(token, party, db);
       if (reply?.answer !== "Going")
         return fail("Say you're going to pick a suit.", 401);
@@ -456,7 +465,7 @@ export async function POST(request: Request) {
       return fail("The host changed the questions. Refresh and try again.");
     // Guests keep their team while they stay going. Otherwise reuse their suit
     // if that team is open here, or leave it empty so they pick again.
-    let suit = prior?.suit || (await logoOf(token, db));
+    let suit = prior?.suit || (event.teams ? await logoOf(token, db) : "");
     if (
       suit &&
       data.answer === "Going" &&

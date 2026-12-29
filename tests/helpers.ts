@@ -27,6 +27,7 @@ export async function newParty(
         venue: "The Loft",
         city: "Mumbai",
         when: "2030-08-24T20:00",
+        teams: true,
         ...details,
       },
     },

@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { blank } from "../app/event";
-import { skipToPass } from "./helpers";
 const api = "/api/rsvp?host";
 for (const width of [390, 1440])
   test(
@@ -97,7 +96,7 @@ for (const width of [390, 1440])
       await guest.locator("[name=name]").fill("Neha Singh");
       await guest.locator("[name=phone]").fill("9002000003");
       await guest.getByText("Confirm RSVP").click();
-      await skipToPass(guest);
+      await expect(guest.locator(".ticket")).toBeVisible();
       await expect(guest.locator(".strip")).toHaveCSS(
         "background-image",
         new RegExp(first.poster),
