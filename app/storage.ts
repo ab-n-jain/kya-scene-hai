@@ -90,6 +90,12 @@ async function change(
     await db.all("DELETE FROM responses WHERE party=$1", id);
     await db.all("DELETE FROM posters WHERE party=$1", id);
     await db.all("DELETE FROM songs WHERE party=$1", id);
+    for (const table of ["players", "guesses", "activity", "audit"])
+      await db.all(
+        `DELETE FROM undercover_${table} WHERE game IN (SELECT id FROM undercover_games WHERE party=$1)`,
+        id,
+      );
+    await db.all("DELETE FROM undercover_games WHERE party=$1", id);
     await db.all("DELETE FROM parties WHERE id=$1", id);
     return;
   }
@@ -110,7 +116,8 @@ async function change(
       key === "poster" ||
       key === "questions" ||
       key === "teams" ||
-      key === "playlist"
+      key === "playlist" ||
+      key === "undercover"
     )
       continue;
     const link = key === "mapsUrl" || key === "swiggyUrl";
@@ -134,6 +141,8 @@ async function change(
   // A page opened before these switches existed doesn't send them.
   d.teams = Boolean(input.teams ?? existing?.details.teams);
   d.playlist = Boolean(input.playlist ?? existing?.details.playlist);
+  d.undercover = Boolean(input.undercover ?? existing?.details.undercover);
+  if (d.undercover) d.teams = true;
   const saved = existing?.details.poster || "";
   // A page opened before posters existed doesn't send one, so keep what's saved.
   d.poster = input.poster ?? saved;

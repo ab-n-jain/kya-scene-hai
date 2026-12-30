@@ -185,21 +185,99 @@ ${Array.from({ length: 8 }, (_, i) => {
 }).join("")}
 ${star(300, 200, 34)}${star(300, 645, 34)}${star(140, 420, 26)}${star(462, 420, 26)}`,
 );
+// Undercover: the cards leave room for a rank and a name, which the page adds.
+const front = (name) => {
+  const extra = name === "hearts" ? NAVY : RED;
+  return frame(
+    themes[name].paper,
+    themes[name].check,
+    `<g transform="translate(300 316) scale(.86) translate(-300 -420)">${bigSuit(name)}</g>
+${burst(462, 142, 44, extra)}${star(352, 112, 22)}${star(110, 400, 22)}${star(486, 330, 22)}
+${note(424, 420, 0.8)}${twinkle(232, 118)}${twinkle(488, 236)}${twinkle(146, 306)}
+<rect x="74" y="540" width="452" height="226" rx="20" fill="#fff8ea" stroke="${NAVY}" stroke-width="6"/>`,
+  );
+};
+const nameCard = frame(
+  "#fff3dc",
+  "#f79aa8",
+  `${burst(468, 140, 44)}${burst(134, 700, 40, NAVY)}${star(132, 140, 26)}${star(466, 700, 26)}${star(300, 118, 22)}
+${note(206, 124, 0.8)}${note(366, 660, 0.8)}${twinkle(396, 176)}${twinkle(212, 700)}${twinkle(118, 250)}${twinkle(484, 590)}`,
+);
+const hat = (crown, band, brim, line) =>
+  `<path d="M196 330C204 236 214 176 262 180Q286 184 300 198Q314 184 338 180C386 176 396 236 404 330Z" fill="${crown}" ${line}/>
+<path d="M194 306Q300 344 406 306L410 344Q300 384 190 344Z" fill="${band}" ${line}/>
+<path d="M92 340C150 330 170 346 300 356C430 346 450 330 508 340C480 396 390 404 300 404C210 404 120 396 92 340Z" fill="${brim}" ${line}/>`;
+const shades = (glass, line) =>
+  `<path d="M190 424H292Q292 494 240 494Q192 492 190 424ZM308 424H410Q408 492 360 494Q308 494 308 424Z" fill="${glass}" ${line}/><path d="M284 432Q300 422 316 432" fill="none" ${line}/>`;
+const pen = (color, width = 7) =>
+  `stroke="${color}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"`;
+const spy = `<path d="M150 640C160 566 214 540 300 540C386 540 440 566 450 640Z" fill="${GOLD}" ${pen(NAVY)}/>
+<path d="M214 528L176 612L262 640L300 566L338 640L424 612L386 528Z" fill="#fbd36e" ${pen(NAVY)}/>
+<circle cx="300" cy="446" r="112" fill="#f6a565" ${pen(NAVY)}/>
+${hat(RED, "#2f4a96", RED, pen(NAVY))}
+<path d="M226 262Q230 224 250 212" fill="none" ${pen("#fff8ea", 11)}/>
+${shades(NAVY, pen(NAVY))}
+<path d="M208 446Q212 438 224 438M326 446Q330 438 342 438" fill="none" ${pen("#fff8ea", 8)}/>
+<path d="M258 520Q306 546 346 508" fill="none" ${pen(NAVY)}/>`;
+const spyBack = frame(
+  "#d5261c",
+  "#f79aa8",
+  `<rect x="78" y="78" width="444" height="684" rx="22" fill="none" stroke="${CREAM}" stroke-width="7"/>
+${Object.keys(suits)
+  .map((s, i) =>
+    suit(
+      s,
+      [150, 450, 450, 150][i],
+      [165, 165, 675, 675][i],
+      84,
+      [-12, 12, -12, 12][i],
+      CREAM,
+    ),
+  )
+  .join("")}
+<g transform="translate(300 420) scale(.94) translate(-300 -346)">${hat(CREAM, "#d5261c", CREAM, pen(CREAM, 6))}${shades(CREAM, pen(CREAM, 6))}</g>
+${star(300, 200, 34)}${star(300, 645, 34)}`,
+);
+// Art for dark pages gets a cream edge, like a cut-out sticker.
+const STICKER = 320;
+const sticker = (art, box) => `
+<svg xmlns="http://www.w3.org/2000/svg" width="${STICKER}" height="${STICKER}" viewBox="${box}">
+<filter id="crayon" x="-20%" y="-20%" width="140%" height="140%">
+<feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="slow"/>
+<feDisplacementMap in="SourceGraphic" in2="slow" scale="11" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
+<feTurbulence type="fractalNoise" baseFrequency=".3" numOctaves="2" seed="9" result="fine"/>
+<feDisplacementMap in="wobble" in2="fine" scale="7" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+<feColorMatrix in="fine" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 -1.9" result="grain"/>
+<feComposite in="rough" in2="grain" operator="in" result="drawn"/>
+<feMorphology in="wobble" operator="dilate" radius="9" result="edge"/>
+<feFlood flood-color="#fff3dc"/><feComposite in2="edge" operator="in" result="cream"/>
+<feMerge><feMergeNode in="cream"/><feMergeNode in="drawn"/></feMerge>
+</filter>
+<g filter="url(#crayon)">${art}</g></svg>`;
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
 });
 const page = await browser.newPage();
-const cards = { back };
+const cards = {
+  back,
+  "spy-back": spyBack,
+  "spy-name": nameCard,
+  "mark-spy": sticker(spy, "60 156 500 500"),
+};
 for (const name of Object.keys(suits)) {
   cards["ace-" + name] = ace(name);
   cards["joker-" + name] = joker(name);
   cards["icon-" + name] = icon(name);
+  cards["spy-" + name] = front(name);
+  cards["mark-" + name] = sticker(bigSuit(name), "110 230 380 380");
 }
 for (const [name, svg] of Object.entries(cards)) {
   await page.setViewportSize(
     name.startsWith("icon-")
       ? { width: ICON, height: ICON }
-      : { width: W, height: H },
+      : name.startsWith("mark-")
+        ? { width: STICKER, height: STICKER }
+        : { width: W, height: H },
   );
   await page.setContent(
     `<style>@font-face{font-family:Shrikhand;src:url(data:font/woff2;base64,${font})}*{margin:0}svg{display:block}</style><b style="font-family:Shrikhand;position:absolute;opacity:0">A</b>${svg}`,

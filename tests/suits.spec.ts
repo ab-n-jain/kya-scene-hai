@@ -96,6 +96,27 @@ for (const width of [390, 1440])
       await page.keyboard.press("Escape");
       await expect(page.locator(".menu")).toHaveCount(0);
 
+      // The joystick opens this party's games, and hosting lives in the menu.
+      const games = page.getByRole("link", { name: "Party games" });
+      await expect(games).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "My scenes" })).toHaveCount(
+        0,
+      );
+      await logo.click();
+      await expect(
+        page.locator(".menu").getByRole("link", { name: "My scenes" }),
+      ).toHaveAttribute("href", "/host");
+      await page.waitForTimeout(300);
+      await snap("joystick");
+      await games.click();
+      await expect(page).toHaveURL(new RegExp(`/invite/${id}/games$`));
+      await expect(page.getByText("You're on Team Spades")).toBeVisible();
+      await page.waitForTimeout(300);
+      await snap("games");
+      await audit(page);
+      await page.getByText("Back to the invite").click();
+      await expect(page.getByText("View my RSVP")).toBeVisible();
+
       // Changing an RSVP doesn't deal again, and signing up keeps the suit.
       await page.reload();
       await click("View my RSVP");

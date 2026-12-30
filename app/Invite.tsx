@@ -107,6 +107,9 @@ export default function Invite({ party }: { party: Party }) {
       setSuit(state.suit);
       setTeams(state.teams);
       setLoaded(true);
+      // The game links here so guests can carry on from another phone.
+      if (location.search === "?save" && state.reply && !state.account)
+        open("register");
     } catch {
       setError("Couldn't load your RSVP.");
     }
@@ -222,13 +225,15 @@ export default function Invite({ party }: { party: Party }) {
   return (
     <>
       <Header
-        suit={suit}
+        suit={party.undercover ? "" : suit}
         name={account?.name || reply?.name}
         onShare={() => open("share")}
+        games={party.id}
       >
         {going && teams && (
           <button onClick={() => deal(true)}>Pick your suit</button>
         )}
+        <a href="/host">My scenes</a>
         {account ? (
           <button disabled={busy} onClick={() => send({}, "logout")}>
             Log out
@@ -245,6 +250,7 @@ export default function Invite({ party }: { party: Party }) {
           teams={teams || undefined}
           save={saveSuit}
           finish="Invite your friends"
+          secret={party.undercover}
           done={() => {
             deal(false);
             open("share");
@@ -593,7 +599,7 @@ export default function Invite({ party }: { party: Party }) {
                       {hidden ? "See you there!" : reply.name}
                       {!hidden && reply.extra && <small>+1 guest</small>}
                     </div>
-                    {party.teams && isSuit(reply.suit) && (
+                    {party.teams && !party.undercover && isSuit(reply.suit) && (
                       <div className="side">
                         <SuitIcon suit={reply.suit} size={44} />
                         Team {suits[reply.suit].label}

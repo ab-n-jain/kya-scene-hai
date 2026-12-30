@@ -35,6 +35,7 @@ import {
   Users,
   Trash2,
   ImagePlus,
+  Joystick,
   Bike,
   X,
 } from "lucide-react";
@@ -341,7 +342,7 @@ export default function Studio() {
   function field(
     key: Exclude<
       keyof Draft,
-      "message" | "poster" | "questions" | "teams" | "playlist"
+      "message" | "poster" | "questions" | "teams" | "playlist" | "undercover"
     >,
     label: string,
     type = "text",
@@ -615,9 +616,34 @@ export default function Studio() {
                           role="switch"
                           type="checkbox"
                           aria-label="Card teams"
-                          checked={Boolean(draft.teams)}
+                          checked={Boolean(draft.teams || draft.undercover)}
+                          disabled={Boolean(draft.undercover)}
                           onChange={(e) =>
                             edit({ ...draft, teams: e.target.checked })
+                          }
+                        />
+                      </label>
+                    </div>
+                    <div className="ask">
+                      <label className="end-toggle">
+                        <span>
+                          Undercover game
+                          <small>
+                            A secret mission game for the night. It uses card
+                            teams and keeps everyone's suit hidden
+                          </small>
+                        </span>
+                        <input
+                          role="switch"
+                          type="checkbox"
+                          aria-label="Undercover game"
+                          checked={Boolean(draft.undercover)}
+                          onChange={(e) =>
+                            edit({
+                              ...draft,
+                              undercover: e.target.checked,
+                              teams: e.target.checked || draft.teams,
+                            })
                           }
                         />
                       </label>
@@ -941,6 +967,15 @@ export default function Studio() {
                     </div>
                   ))}
                 </div>
+                {current.undercover && current.status === "published" && (
+                  <a
+                    className="primary undercover-link"
+                    href={"/host/undercover/" + current.id}
+                  >
+                    <Joystick size={19} />
+                    Run Undercover
+                  </a>
+                )}
                 {current.teams && (
                   <div className="teams" role="group" aria-label="Teams">
                     {suitNames.map((suit) => (

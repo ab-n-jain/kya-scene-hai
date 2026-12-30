@@ -1015,3 +1015,27 @@ body:has(.welcome) header {
   border-radius: 14px;
   margin: 10px 0;
 }
+.games {
+  display: block;
+  max-width: 640px;
+  text-align: center;
+}
+.games .back {
+  width: fit-content;
+  margin-bottom: 20px;
+}
+.games .script {
+  justify-content: center;
+}
+.soon {
+  margin-top: 28px;
+  padding: 40px 22px;
+  border-radius: 20px;
+  background: #ffefe2;
+}
+.soon svg {
+  color: var(--red);
+}
+.soon p {
+  margin: 10px 0 0;
+}

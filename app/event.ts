@@ -84,6 +84,8 @@ export const blank = {
   teams: false,
   // Guests can add YouTube songs to a shared playlist.
   playlist: false,
+  // The party game. It uses the card teams, so it switches them on.
+  undercover: false,
 };
 export const POSTER_BYTES = 1_000_000;
 export const posterUrl = (poster: string) =>
@@ -132,7 +134,8 @@ export function invitation(d: Draft, id: string) {
     swiggyUrl: d.swiggyUrl || "",
     poster: d.poster || "",
     questions: { ...noQuestions, ...d.questions },
-    teams: Boolean(d.teams),
+    teams: Boolean(d.teams || d.undercover),
+    undercover: Boolean(d.undercover),
     playlist: Boolean(d.playlist),
     start,
     end: d.until

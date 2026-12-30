@@ -1,6 +1,6 @@
 "use client";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { Share2, UserRound } from "lucide-react";
+import { Joystick, Share2, UserRound } from "lucide-react";
 import { isSuit, suits } from "./suits";
 export function Asterisk({ size = 24 }: { size?: number }) {
   return (
@@ -29,11 +29,14 @@ export default function Header({
   suit = "",
   name,
   onShare,
+  games,
   children,
 }: {
   suit?: string;
   name?: string;
   onShare?: () => void;
+  // A party's ID, to link to its games. "My scenes" then belongs in the menu.
+  games?: string;
   // Menu items inside the account logo. Without any, the logo is hidden.
   children?: ReactNode;
 }) {
@@ -77,14 +80,25 @@ export default function Header({
             <Share2 size={21} />
           </button>
         )}
-        <a
-          className="tool scenes"
-          href="/host"
-          aria-label="My scenes"
-          title="My scenes"
-        >
-          <Asterisk size={22} />
-        </a>
+        {games ? (
+          <a
+            className="tool scenes"
+            href={`/invite/${games}/games`}
+            aria-label="Party games"
+            title="Party games"
+          >
+            <Joystick size={24} />
+          </a>
+        ) : (
+          <a
+            className="tool scenes"
+            href="/host"
+            aria-label="My scenes"
+            title="My scenes"
+          >
+            <Asterisk size={22} />
+          </a>
+        )}
         {children && (
           <div className="account" ref={menu}>
             <button

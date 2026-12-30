@@ -105,6 +105,7 @@ export default function Deck({
   save,
   done,
   finish,
+  secret,
 }: {
   poster: string;
   // Suits still open at this party. Leave out when only choosing a logo.
@@ -114,8 +115,12 @@ export default function Deck({
   save: (suit: Suit) => Promise<Problem | undefined>;
   done: () => void;
   finish: string;
+  // Suits are secret teams at this party, so say so before the pick.
+  secret?: boolean;
 }) {
-  const open = useFan();
+  const fanned = useFan();
+  const [warned, warn] = useState(!secret);
+  const open = fanned && warned;
   const [picked, pick] = useState<Suit>();
   const [names, setNames] = useState(teams || suitNames);
   // The list goes away once a team is saved, so remember why we're here.
@@ -194,22 +199,26 @@ export default function Deck({
       />
       <div className="say" aria-live="polite">
         <h2 id="deal">
-          {!picked
-            ? "Pick your suit"
-            : flipped
-              ? `Joker of ${suits[picked].label.toLowerCase()}!`
-              : `Ace of ${suits[picked].label.toLowerCase()}`}
+          {!warned
+            ? "Keep this secret"
+            : !picked
+              ? "Pick your suit"
+              : flipped
+                ? `Joker of ${suits[picked].label.toLowerCase()}!`
+                : `Ace of ${suits[picked].label.toLowerCase()}`}
         </h2>
         <p>
-          {!picked
-            ? joining
-              ? "It decides your team at the party."
-              : "It becomes your logo on Scene."
-            : flipped
+          {!warned
+            ? "Your suit is your secret team for a game at the party. Don't tell anyone what you pick, not even your friends."
+            : !picked
               ? joining
-                ? `You're on team ${suits[picked].label.toLowerCase()}.`
-                : "That's you. Your suit is now your logo."
-              : "Tap the card to turn it over."}
+                ? "It decides your team at the party."
+                : "It becomes your logo on Scene."
+              : flipped
+                ? joining
+                  ? `You're on team ${suits[picked].label.toLowerCase()}.${secret ? " Keep it to yourself." : ""}`
+                  : "That's you. Your suit is now your logo."
+                : "Tap the card to turn it over."}
         </p>
       </div>
       <div className="stage">
@@ -228,7 +237,11 @@ export default function Deck({
       </div>
       <div className="after">
         <div role="alert">{error}</div>
-        {flipped ? (
+        {!warned ? (
+          <button className="primary" onClick={() => warn(true)}>
+            My lips are sealed
+          </button>
+        ) : flipped ? (
           <button
             className="primary"
             disabled={busy}

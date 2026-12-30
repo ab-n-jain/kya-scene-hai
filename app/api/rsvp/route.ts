@@ -38,8 +38,15 @@ async function current(token?: string, party = "", db = database()) {
 async function profile(token?: string, db = database()) {
   if (!token) return null;
   return (
+    // The logo stays blank while it could give away a secret team.
     (await db.get(
-      "SELECT name,phone,extra,suit FROM accounts WHERE token=$1 AND expires>$2",
+      `SELECT name,phone,extra,CASE WHEN EXISTS(
+         SELECT 1 FROM responses r JOIN parties p ON p.id=r.party
+         WHERE r.token=accounts.token AND r.answer='Going' AND r.suit<>''
+           AND p.status='published' AND (p.details->>'undercover')::boolean
+           AND NOT EXISTS(SELECT 1 FROM undercover_games g WHERE g.party=p.id AND g.status='COMPLETED')
+       ) THEN '' ELSE suit END suit
+       FROM accounts WHERE token=$1 AND expires>$2`,
       token,
       Date.now(),
     )) || null
@@ -52,7 +59,7 @@ async function logoOf(token?: string, db = database()): Promise<string> {
   const account = await profile(token, db);
   if (account?.suit) return account.suit;
   const row = await db.get(
-    "SELECT suit FROM responses WHERE token=$1 AND suit<>'' ORDER BY id LIMIT 1",
+    "SELECT r.suit FROM responses r JOIN parties p ON p.id=r.party WHERE r.token=$1 AND r.suit<>'' AND NOT coalesce((p.details->>'undercover')::boolean,false) ORDER BY r.id LIMIT 1",
     token,
   );
   return row?.suit || "";
@@ -263,14 +270,17 @@ async function authenticate(
   return transaction(async (db) => {
     // Read the token again under a lock in case another login just changed it.
     const latest = await db.get(
-      "SELECT token,salt FROM accounts WHERE phone=$1 FOR UPDATE",
+      "SELECT token,salt,expires FROM accounts WHERE phone=$1 FOR UPDATE",
       phone,
     );
     if (latest?.salt !== salt)
       return fail("Check your phone number and password.", 401);
-    await rotate(db, latest.token, next, expires);
+    // Joins a session that is still open, so a phone and a TV can both be
+    // logged in. Logging out ends it everywhere.
+    const token = Number(latest.expires) > Date.now() ? latest.token : next;
+    await rotate(db, latest.token, token, expires);
     await db.all("DELETE FROM recovery WHERE phone=$1", phone);
-    return next;
+    return token;
   });
 }
 async function rotate(db: Db, old: string, next: string, expires: number) {
@@ -465,7 +475,10 @@ export async function POST(request: Request) {
       return fail("The host changed the questions. Refresh and try again.");
     // Guests keep their team while they stay going. Otherwise reuse their suit
     // if that team is open here, or leave it empty so they pick again.
-    let suit = prior?.suit || (event.teams ? await logoOf(token, db) : "");
+    let suit =
+      prior?.suit ||
+      // A suit people have already seen would give a secret team away.
+      (event.teams && !event.undercover ? await logoOf(token, db) : "");
     if (
       suit &&
       data.answer === "Going" &&

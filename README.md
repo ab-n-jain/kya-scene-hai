@@ -43,7 +43,42 @@ The first time a guest confirms they're going, a deck fans open and they pick on
 
 Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list, and guests see theirs on the card they can download and share. That card is only for fun and isn't needed for entry.
 
-Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`.
+Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`, as are the Undercover cards.
+
+## Party games
+
+The joystick on an invitation opens the party's games at `/invite/<id>/games`.
+
+### Undercover
+
+A secret-mission game for the whole night. The host switches it on in the
+editor, on the page with the guest questions. That also switches on card teams
+and hides everyone's suit, which becomes their secret team.
+
+1. Guests who are going open the joystick and join.
+2. The host opens **Run Undercover** from the party page, fixes any made-up
+   names and starts the game. For a big screen, cast the phone in **Party view**
+   or log in as the host on a TV. Party view shows no secrets.
+3. Everyone gets a rank and one of 31 missions, with 10 minutes to accept it or
+   swap it once. After that, guessing opens. Latecomers can join until gameplay
+   ends, with their own 10 minutes. Nobody can accuse them until they've chosen.
+4. The host checks claims in person, ends gameplay and runs the reveal with one
+   **Next** button on the same page. Every phone follows along.
+
+How it works:
+
+- `app/undercover/game.ts` holds the rules and decides what each person may
+  see. `score.ts` does the scoring, awards and reveal script. `rules.ts` has
+  the settings.
+- The server works out the stage from saved times, so there are no background
+  jobs. Pages ask for updates every few seconds.
+- Activity shows in the ticker 30 to 90 seconds late, so nobody can match it to
+  someone's phone. Host messages show straight away.
+- The host can't play, because the host page shows every secret.
+- No new environment variables. `npm run db:setup` adds the tables.
+
+`npx playwright test undercover` plays a whole game with 25 made-up guests in a
+throwaway schema and saves screenshots to `test-results/`.
 
 ## Party playlist
 
@@ -71,7 +106,7 @@ Hosts can upload a poster while creating or editing a scene. It replaces the def
 
 ## Data
 
-Records live in the Postgres database at DATABASE_URL. Replies saved by earlier versions in .data/scene.sqlite are not imported. A guest who clears cookies before registering cannot reclaim a reply by phone alone. Signing in rotates the session, so only the latest login stays active. Session cookies expire after 30 days.
+Records live in the Postgres database at DATABASE_URL. Replies saved by earlier versions in .data/scene.sqlite are not imported. A guest who clears cookies before registering cannot reclaim a reply by phone alone. Signing in joins the session that is already open, so a host can use a phone and a TV together. Logging out ends it on every device. Session cookies expire after 30 days.
 
 The app accepts Indian mobile numbers. It stores salted scrypt password hashes and limits login attempts per number. Accounts have no SMS verification. Only an operator with database access can issue recovery codes. SMS verification is left out because it needs a paid service, so treat phone numbers as self-reported. Automated RSVPs are not limited, so share invitation links only with people you trust.
 
