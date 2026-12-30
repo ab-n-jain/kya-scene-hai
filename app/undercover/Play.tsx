@@ -1,20 +1,21 @@
 "use client";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  EyeOff,
-  History,
-  House,
-  ListChecks,
-  Lock,
-  Search,
-  X,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 import type { Party } from "../event";
 import Header from "../Header";
 import { useGame } from "./client";
 import type { GuestState } from "./game";
-import { Countdown, Emblem, PlayingCard, Rules, Ticker, useArt } from "./parts";
+import {
+  look,
+  Back,
+  Close,
+  Hide,
+  History,
+  House,
+  Investigate,
+  Missions,
+} from "./kit";
+import { Countdown, Fan, PlayingCard, Rules, Ticker, useArt } from "./parts";
 import Results from "./Results";
 import { agentName, Mission, RULES } from "./rules";
 import { Suit } from "../suits";
@@ -36,7 +37,7 @@ export function Top({
       <Header games={games} />
       <div className="uc-top">
         <a className="back" href={back}>
-          <ArrowLeft size={18} />
+          <Back size={18} />
           {label}
         </a>
         <button className="share" onClick={rules}>
@@ -67,7 +68,7 @@ export function Sheet({
     >
       <article>
         <button className="round close" aria-label="Close" onClick={close}>
-          <X size={20} />
+          <Close size={18} />
         </button>
         <h2>{title}</h2>
         {children}
@@ -139,7 +140,7 @@ export default function Play({ party }: { party: Party }) {
         <div className="script">Undercover</div>
         {!state ? (
           <div className="middle-page">
-            <Emblem />
+            <PlayingCard down className="tilt" />
             <p>{problem || "Making contact…"}</p>
             {problem && (
               <a className="primary" href={"/invite/" + party.id}>
@@ -161,7 +162,7 @@ export default function Play({ party }: { party: Party }) {
           <JoinLate state={state} act={act} online={online} />
         ) : !me ? (
           <div className="middle-page">
-            <Emblem />
+            <PlayingCard down className="tilt" />
             <h1>
               {state.host ? "The game is on" : "You're watching this one"}
             </h1>
@@ -191,7 +192,7 @@ export default function Play({ party }: { party: Party }) {
           />
         ) : phase === "VERIFICATION" ? (
           <div className="middle-page">
-            <Emblem />
+            <Fan />
             <h1>The investigation is over.</h1>
             <p>
               Your secrets won't stay secret much longer. The host is checking
@@ -216,7 +217,7 @@ export default function Play({ party }: { party: Party }) {
             />
           </>
         ) : tab === "guess" ? (
-          <Investigate
+          <Accuse
             url={url}
             me={me}
             act={act}
@@ -273,8 +274,8 @@ export default function Play({ party }: { party: Party }) {
           {(
             [
               ["home", "Home", House],
-              ["missions", "Missions", ListChecks],
-              ["guess", "Investigate", Search],
+              ["missions", "Missions", Missions],
+              ["guess", "Investigate", Investigate],
               ["history", "History", History],
             ] as const
           ).map(([key, label, Icon]) => (
@@ -334,11 +335,7 @@ function Lobby({
   const { off, error, run } = useAct(act, online);
   return (
     <div className="middle-page">
-      <div className="idle-deck" aria-hidden="true">
-        <PlayingCard down />
-        <PlayingCard down />
-        <PlayingCard down />
-      </div>
+      <Fan />
       {state.joined ? (
         <>
           <h1>You're in.</h1>
@@ -396,11 +393,7 @@ function JoinLate({
   const { off, error, run } = useAct(act, online);
   return (
     <div className="middle-page">
-      <div className="idle-deck" aria-hidden="true">
-        <PlayingCard down />
-        <PlayingCard down />
-        <PlayingCard down />
-      </div>
+      <Fan />
       <h1>The game is on.</h1>
       {state.excluded ? (
         <p>The host has left you out of this game.</p>
@@ -459,16 +452,19 @@ function Identity({ me, children }: { me: Me; children?: ReactNode }) {
           down={!shown}
           turn={shown}
         />
+        {!shown && <span className="tap-here">Tap</span>}
       </button>
       {shown ? (
         <div className="brief-in">
-          <p className="kicker">{agentName(me.rank, me.suit)}</p>
-          <p className="muted">Mission {me.mission!.id}</p>
+          <p className="alias" style={{ color: look[me.suit as Suit].ink }}>
+            {agentName(me.rank, me.suit)}
+          </p>
+          <p className="kicker">Mission {me.mission!.id}</p>
           <h2>{me.mission!.title}</h2>
           <p>{me.mission!.text}</p>
           {children}
           <button className="quiet" onClick={() => show(false)}>
-            <EyeOff size={17} />
+            <Hide size={18} />
             Hide
           </button>
         </div>
@@ -691,7 +687,7 @@ function Directory({
     </>
   );
 }
-function Investigate({
+function Accuse({
   url,
   me,
   act,
@@ -730,7 +726,7 @@ function Investigate({
   if (!left)
     return (
       <div className="middle-page">
-        <Emblem />
+        <PlayingCard down className="tilt" />
         <h1>You're out of guesses.</h1>
         <p>Now let's see if anyone has figured you out.</p>
       </div>

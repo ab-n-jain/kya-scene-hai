@@ -76,7 +76,7 @@ export type Step = { section: string; label: string } & (
       facts: string[];
     }
   | { kind: "award"; award: Award }
-  | { kind: "finalists"; joint: boolean }
+  | { kind: "finalists"; joint: boolean; teams?: Suit[] }
   | { kind: "winner"; teams: Team[] }
   | {
       kind: "winners";
@@ -443,7 +443,7 @@ export function finish(list: Player[], raw: Guess[]): Results {
     },
     {
       section: "The House of Cards",
-      label: "Four secret teams",
+      label: "The secret teams",
       kind: "teams",
       shown: [],
       sizes,
@@ -467,6 +467,7 @@ export function finish(list: Player[], raw: Guess[]): Results {
       label: "The finalists",
       kind: "finalists",
       joint: winning.length > 1,
+      teams: groups.map((g) => g.suit),
     },
     {
       section: "The Royal Flush",

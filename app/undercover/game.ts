@@ -104,24 +104,19 @@ function sharedNames(players: Row[]) {
       `More than one player is called "${players.find((p) => p.name.trim().toLowerCase() === name)!.name}". Change one name so guests can tell them apart.`,
   );
 }
+// Only what makes dealing impossible. Otherwise the host starts whenever they
+// like, and latecomers fill any empty team.
 export function startProblems(rows: Row[]) {
   const players = rows.filter(isPlaying);
   const problems: string[] = [];
+  if (!players.length) problems.push("Nobody has joined the lobby yet.");
   if (players.length > missions.length)
     problems.push(
       `Only ${missions.length} people can play. Leave out ${players.length - missions.length}.`,
     );
-  problems.push(...sharedNames(players));
   const sizes = Object.fromEntries(suitNames.map((s) => [s, 0]));
   for (const p of players) if (isSuit(p.picked)) sizes[p.picked]++;
   for (const { suit } of fillTeams(players)) sizes[suit]++;
-  if (players.length < 4) problems.push("At least 4 people need to join.");
-  else
-    for (const s of suitNames)
-      if (!sizes[s])
-        problems.push(
-          `Nobody is in ${suits[s].label}. Move a player there or wait for more people.`,
-        );
   for (const s of suitNames)
     if (sizes[s] > RULES.teamMax)
       problems.push(
@@ -706,10 +701,11 @@ export async function hostView(game: Row, title: string, db = database()) {
     counts: await publicCounts(game, db),
     teams: finalResults(game)?.teams || null,
     missionCount: missions.length,
-    problems:
-      phase === "LOBBY"
-        ? startProblems(rows)
-        : sharedNames(rows.filter((r) => r.rank)),
+    problems: phase === "LOBBY" ? startProblems(rows) : [],
+    // Worth fixing, but they don't hold up the game.
+    warnings: sharedNames(
+      rows.filter((r) => (phase === "LOBBY" ? isPlaying(r) : r.rank)),
+    ),
     guesses: Number(total!.total),
     people: rows.map((r) => ({
       guest: r.guest as number,

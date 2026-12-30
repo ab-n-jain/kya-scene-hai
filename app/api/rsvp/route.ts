@@ -1,5 +1,5 @@
 import { database, Db, transaction } from "../../db";
-import { dashboard, update, publicEvent } from "../../storage";
+import { dashboard, ongoing, update, publicEvent } from "../../storage";
 import { cookies } from "next/headers";
 import { Answers, options, Questions } from "../../event";
 import { isSuit, openSuits, Suit } from "../../suits";
@@ -295,10 +295,17 @@ async function rotate(db: Db, old: string, next: string, expires: number) {
 
 async function manager(token?: string) {
   const account = await profile(token);
+  // Guests without an account keep their parties on this device. A login that
+  // has run out shows nothing.
+  const known =
+    token &&
+    (account ||
+      !(await database().get("SELECT 1 FROM accounts WHERE token=$1", token)));
   return Response.json(
     {
       account,
       events: account ? await dashboard(String(account.phone)) : [],
+      parties: known ? await ongoing(token, account?.phone) : [],
     },
     { headers: { "Cache-Control": "private,no-store" } },
   );

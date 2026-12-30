@@ -2,28 +2,57 @@
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Suit, suits } from "../suits";
 import { calm, clock, useNow } from "./client";
-import { agentName, Message, rankName } from "./rules";
-const art = (name: string) => `/cards/${name}.webp`;
-export function Pip({ suit, className }: { suit: Suit; className?: string }) {
+import { look } from "./kit";
+import { agentName, Message, ranks } from "./rules";
+const art = (name: string) => `/undercover/${name}.svg`;
+export function Pip({
+  suit,
+  className,
+  big,
+}: {
+  suit: Suit;
+  className?: string;
+  // Adds the outline and shine from the aces.
+  big?: boolean;
+}) {
+  const { ink, path } = look[suit];
   return (
-    <img
-      src={art("mark-" + suit)}
+    <svg
+      viewBox="-34 -34 68 68"
       className={"pip " + (className || "")}
-      alt={suits[suit].label}
-      draggable={false}
-    />
+      role="img"
+      aria-label={suits[suit].label}
+    >
+      {big && <path d={path} fill="#263458" transform="scale(1.06)" />}
+      <path d={path} fill={ink} />
+      {big && (
+        <path
+          d="M-10-13L-14-8"
+          stroke="#fffaf0"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
   );
 }
-export function Emblem() {
-  return <img src={art("mark-spy")} className="emblem" alt="" />;
+// The four aces. They stand for the game, so they give no team away.
+export function Fan() {
+  return (
+    <div className="fan" aria-hidden="true">
+      {["hearts", "spades", "diamonds", "clubs"].map((suit) => (
+        <img key={suit} src={art(suit + "-A")} alt="" draggable={false} />
+      ))}
+    </div>
+  );
 }
 // Fetches the pictures early, so no card turns over blank.
 export function useArt() {
   useEffect(() => {
-    for (const name of ["back", "name", ...Object.keys(suits)])
-      new Image().src = art("spy-" + name);
-    for (const suit of Object.keys(suits))
-      new Image().src = art("mark-" + suit);
+    const faces = Object.keys(suits).flatMap((s) =>
+      ranks.map((rank) => `${s}-${rank}`),
+    );
+    for (const name of ["back", "name", ...faces]) new Image().src = art(name);
   }, []);
 }
 export function Logo() {
@@ -53,6 +82,15 @@ export function PlayingCard({
   delay?: number;
   className?: string;
 }) {
+  const label = name && (
+    <b
+      className={"pc-name" + (suit ? "" : " alone")}
+      style={{ "--fit": fit(name) } as CSSProperties}
+    >
+      {name}
+      {suit && rank && <span className="sr">, {agentName(rank, suit)}</span>}
+    </b>
+  );
   return (
     <div
       className={`pc ${down ? "down" : ""} ${turn ? "turn" : ""} ${className}`}
@@ -65,32 +103,16 @@ export function PlayingCard({
           style={
             down
               ? undefined
-              : { backgroundImage: `url("${art("spy-" + (suit || "name"))}")` }
+              : {
+                  backgroundImage: `url("${art(suit ? `${suit}-${rank}` : "name")}")`,
+                }
           }
         >
-          {!down && suit && rank && (
-            <>
-              <span className="pc-rank" style={{ color: suits[suit].color }}>
-                {rank}
-              </span>
-              {name && (
-                <span className="sr">
-                  {rankName(rank)} of {suits[suit].label}
-                </span>
-              )}
-            </>
-          )}
-          {!down && (
-            <b
-              className={"pc-name" + (suit ? "" : " alone")}
-              style={{ "--fit": fit(name || "") } as CSSProperties}
-            >
-              {name || (suit && rank && agentName(rank, suit))}
-            </b>
-          )}
+          {!down && !suit && label}
         </div>
         <div className="pc-back" />
       </div>
+      {!down && suit && label}
     </div>
   );
 }
@@ -181,8 +203,10 @@ export function Confetti({
   useEffect(() => {
     if (calm()) return;
     const [inkList, shapeList] = looks.split("|");
-    const inksIn = [...inkList.split(","), "#eeb01c", "#ca3525"];
-    const paths = shapeList.split(",").map((s) => new Path2D(suits[s].path));
+    const inksIn = [...inkList.split(","), "#e5a825", "#c83121"];
+    const paths = shapeList
+      .split(",")
+      .map((s) => new Path2D(look[s as Suit].path));
     let frame = 0;
     const el = canvas.current!;
     const start = () => {
@@ -233,7 +257,7 @@ export function Confetti({
           g.rotate(b.spin);
           g.fillStyle = b.colour;
           if (b.kind === 0) {
-            g.scale(b.size / 60, b.size / 60);
+            g.scale(b.size / 36, b.size / 36);
             g.fill(paths[Math.floor(b.size) % paths.length]);
           } else {
             g.scale(1, Math.cos(b.spin * 2));

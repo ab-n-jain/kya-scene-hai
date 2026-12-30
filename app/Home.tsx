@@ -25,7 +25,8 @@ export default function Home() {
   }
   return (
     <>
-      <Header suit={account?.suit} name={account?.name}>
+      <Header suit={account?.suit} name={account?.name} games="all">
+        <a href="/host">My scenes</a>
         {account ? (
           <button onClick={logout}>Log out</button>
         ) : (

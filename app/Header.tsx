@@ -35,7 +35,8 @@ export default function Header({
   suit?: string;
   name?: string;
   onShare?: () => void;
-  // A party's ID, to link to its games. "My scenes" then belongs in the menu.
+  // A party's ID, or "all", to link to its games. "My scenes" then belongs in
+  // the menu.
   games?: string;
   // Menu items inside the account logo. Without any, the logo is hidden.
   children?: ReactNode;
@@ -83,7 +84,7 @@ export default function Header({
         {games ? (
           <a
             className="tool scenes"
-            href={`/invite/${games}/games`}
+            href={games === "all" ? "/games" : `/invite/${games}/games`}
             aria-label="Party games"
             title="Party games"
           >

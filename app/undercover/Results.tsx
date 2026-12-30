@@ -38,7 +38,7 @@ export default function Results({
       <h1>{mine ? "Your night as an agent" : "Final results"}</h1>
       {mine && (
         <section className="mine">
-          <PlayingCard {...mine} />
+          <PlayingCard {...mine} name={undefined} />
           <p className="kicker">{agentName(mine.rank, mine.suit)}</p>
           <p>
             Ranked {mine.place} of {players.length}. Team{" "}
@@ -115,7 +115,7 @@ export default function Results({
       <div className="gallery">
         {awards.map((a) => (
           <div key={a.key}>
-            <PlayingCard {...a.winners[0]} />
+            <PlayingCard {...a.winners[0]} name={undefined} />
             <b>{a.title}</b>
             <span>{a.winners.map((w) => w.name).join(", ")}</span>
           </div>

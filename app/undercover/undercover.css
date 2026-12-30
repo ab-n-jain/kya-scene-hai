@@ -1,9 +1,17 @@
-/* Undercover wears Scene's own clothes: paper, red, Fraunces and Caveat. */
+/* Colours, buttons, rows and cards follow the Undercover UI kit. The page
+   around them is Scene's. */
 .uc {
-  --bg2: #ffefe2;
+  --red: #c83121;
+  --ink: #29211c;
+  --paper: #fff5e8;
+  --light: #fffaf0;
+  --line: #dfcbb8;
+  --bg2: #f8e7d7;
+  background: var(--paper);
+  color: var(--ink);
   --text: var(--ink);
   --dim: #64584e;
-  --good: #58671a;
+  --good: #526328;
   --bad: #aa271c;
   --edge: var(--line);
   --vh: 1vh;
@@ -12,7 +20,8 @@
 .uc h1,
 .uc h2,
 .uc h3,
-.uc p {
+.uc p,
+:where(.uc) .list {
   margin: 0;
 }
 .uc h1 {
@@ -33,7 +42,13 @@
 }
 .uc .kicker {
   color: var(--red);
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.alias {
+  font-size: 18px;
+  font-weight: 700;
 }
 .uc .good {
   color: var(--good);
@@ -75,11 +90,30 @@
   background: #ffe1d5;
   color: #982416;
 }
+.uc .primary,
+.uc .share {
+  border-radius: 15px;
+  transition: transform 0.18s;
+}
+.uc .primary {
+  min-height: 54px;
+  font-size: 17px;
+}
 .uc .share {
   width: 100%;
-  min-height: 50px;
+  min-height: 46px;
   padding: 0 18px;
+  border: 0;
+  background: var(--bg2);
   font-size: 15px;
+  font-weight: 700;
+}
+.uc .share:hover:enabled,
+.uc a.share:hover {
+  background: #f1dac6;
+}
+.uc :is(.primary, .share, .round, .identity-card):active:enabled {
+  transform: scale(0.97);
 }
 .uc .script {
   text-align: center;
@@ -148,9 +182,9 @@
   min-height: 48px;
   padding: 10px 14px;
   margin: 0;
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  background: white;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg2);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -170,9 +204,9 @@
   gap: 5px;
   width: fit-content;
   padding: 4px 12px;
-  border: 1px solid var(--edge);
   border-radius: 99px;
-  background: white;
+  background: var(--bg2);
+  font-weight: 700;
   font-size: 14px;
   white-space: nowrap;
 }
@@ -200,8 +234,9 @@
   padding: 20px;
   text-align: center;
 }
-.uc .emblem {
-  width: 130px;
+.tilt {
+  --w: 130px;
+  transform: rotate(-3deg);
 }
 .pip {
   width: 1.35em;
@@ -213,8 +248,8 @@
 .pc {
   --w: 200px;
   width: var(--w);
-  aspect-ratio: 5/7;
   perspective: calc(var(--w) * 5);
+  perspective-origin: 50% calc(var(--w) * 0.7);
   flex: none;
   font-size: calc(var(--w) / 10);
 }
@@ -226,7 +261,7 @@
 .pc-in {
   position: relative;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 5/7;
   transform-style: preserve-3d;
 }
 .down .pc-in {
@@ -253,75 +288,77 @@
   border-radius: 6.3% / 4.5%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 0.35em 1em #48201040;
+  box-shadow: 0.2em 0.35em 0 #40230f14;
   overflow: hidden;
-  background: #fff3dc center/100% 100%;
-  color: #1f2a5c;
+  background: var(--light) center/100% 100%;
 }
 .pc-back {
   transform: rotateY(180deg);
-  background: #d5261c url("/cards/spy-back.webp") center/100% 100%;
-}
-.pc-rank {
-  position: absolute;
-  left: 11.5%;
-  top: 8.5%;
-  font:
-    400 2.1em/1 "Shrikhand",
-    serif;
+  background: var(--red) url("/undercover/back.svg") center/100% 100%;
 }
 .pc-name {
-  position: absolute;
-  inset: 65% 13.5% 9.5%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
+  display: block;
+  margin-top: 0.7em;
   text-align: center;
   overflow-wrap: anywhere;
-  line-height: 1.1;
+  line-height: 1.15;
   font-weight: 700;
-  font-size: calc(1.45em * var(--fit, 1));
+  font-size: max(11px, calc(1.5em * var(--fit, 1)));
+}
+.turn .pc-name:not(.alone) {
+  animation: late 0.4s ease-out calc(var(--d) + 500ms) backwards;
 }
 .pc-name.alone {
-  inset: 24% 8.5%;
-  font:
-    400 calc(1.6em * var(--fit, 1)) / 1.12 "Shrikhand",
-    serif;
-}
-
-.uc .uc-main > .muted + input {
-  margin-top: 16px;
-}
-/* The deck that waits in the lobby and on the big screen. */
-.idle-deck {
+  position: absolute;
+  inset: 22% 9%;
+  margin: 0;
   display: grid;
   place-items: center;
+  font:
+    700 calc(1.75em * var(--fit, 1)) / 1.12 "Fraunces Variable",
+    serif;
+  letter-spacing: -0.04em;
 }
-.idle-deck + h1 {
-  margin-top: 12px;
+
+.uc .uc-main > :is(.muted, h2) + input {
+  margin-top: 16px;
 }
-.idle-deck > * {
-  grid-area: 1/1;
-  --w: 150px;
+.fan {
+  --w: min(112px, 26vw);
+  display: flex;
+  justify-content: center;
+  padding: calc(var(--w) * 0.12) 0;
 }
-.idle-deck > :nth-child(1) {
-  transform: rotate(-7deg) translateX(-8px);
+.fan img {
+  width: var(--w);
+  aspect-ratio: 5/7;
+  margin: 0 calc(var(--w) * -0.13);
+  border-radius: 6.3% / 4.5%;
+  filter: drop-shadow(2px 4px 0 #40230f14);
 }
-.idle-deck > :nth-child(2) {
-  transform: rotate(3deg) translateX(5px);
+.fan :nth-child(1) {
+  transform: translateY(9%) rotate(-14deg);
 }
-.idle-deck > :nth-child(3) {
-  animation: lift 5s ease-in-out infinite;
+.fan :nth-child(2) {
+  transform: rotate(-4deg);
 }
-@keyframes lift {
-  0%,
-  55%,
-  100% {
-    transform: none;
-  }
-  75% {
-    transform: translateY(-22px) rotate(4deg);
-  }
+.fan :nth-child(3) {
+  transform: rotate(4deg);
+}
+.fan :nth-child(4) {
+  transform: translateY(9%) rotate(14deg);
+}
+.tap-here {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--red);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .ticker {
@@ -357,15 +394,16 @@
   font-style: italic;
 }
 .live {
-  color: var(--good);
-  font-size: 13px;
-  font-weight: 650;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 .live:before {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
   margin-right: 6px;
   border-radius: 9px;
   background: currentColor;
@@ -385,8 +423,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 2px;
-  border-block: 1px dashed #c4b7a8;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--light);
+  font-weight: 700;
 }
 .bar b {
   font:
@@ -399,10 +439,10 @@
   gap: 8px;
 }
 .dots i {
-  width: 16px;
-  height: 16px;
-  border-radius: 9px;
-  border: 2px solid var(--red);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg2);
 }
 .dots .full {
   background: var(--red);
@@ -414,6 +454,7 @@
   text-align: center;
 }
 .identity-card {
+  position: relative;
   padding: 0;
   border-radius: 16px;
 }
@@ -450,15 +491,19 @@
 }
 .uc .list {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: var(--light);
 }
 .list li {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 14px 0;
-  border-bottom: 1px dashed var(--edge);
+  border-bottom: 1px solid var(--edge);
+}
+.list li:last-child {
+  border: 0;
 }
 .list li > div {
   flex: 1;
@@ -485,9 +530,9 @@
 }
 .chosen-mission {
   padding: 16px;
-  border: 1px solid var(--red);
-  border-radius: 14px;
-  background: #ffe1d5;
+  border-radius: 20px;
+  background: var(--light);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 .sheet article {
   position: relative;
@@ -521,7 +566,13 @@
 }
 .uc table {
   width: 100%;
-  border-collapse: collapse;
+  padding: 4px 18px;
+  border-spacing: 0;
+  border-radius: 20px;
+  background: var(--light);
+}
+.uc tr:last-child td {
+  border: 0;
 }
 .uc td {
   padding: 9px 0;
@@ -559,13 +610,25 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 16px;
-  border-radius: 18px;
-  background: #ffeadd;
+  border-radius: 20px;
+  background: var(--light);
 }
 .figures > div {
   flex: 1 1 76px;
   text-align: center;
   font-size: 14px;
+}
+.figures > :nth-child(4n + 1) b {
+  color: #526328;
+}
+.figures > :nth-child(4n + 2) b {
+  color: #b34b19;
+}
+.figures > :nth-child(4n + 3) b {
+  color: #28375e;
+}
+.figures > :nth-child(4n) b {
+  color: var(--red);
 }
 .figures b {
   display: block;
@@ -622,15 +685,14 @@
 }
 .uc .remote .round {
   margin: 0;
-  background: var(--paper);
+  border: 0;
+  background: var(--bg2);
 }
 .uc .remote .round:hover {
-  background: #f9e6d6;
+  background: #f1dac6;
 }
 .uc .remote .share {
   width: auto;
-  min-height: 44px;
-  background: var(--paper);
 }
 .uc .remote .primary {
   width: auto;
@@ -673,8 +735,18 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--paper) center / cover url("/cheers.png");
-  box-shadow: inset 0 0 0 100vmax #fff9eee6;
+  background: var(--paper) center / cover url("/undercover/backdrop.svg");
+}
+/* Wide screens get the kit's plain paper with a checked edge. */
+@media (min-aspect-ratio: 1/1) {
+  .stage-full:before,
+  .board:before {
+    --edge-h: clamp(12px, 3.6vh, 40px);
+    background:
+      url("/undercover/checks.svg") top left / auto var(--edge-h) repeat-x,
+      url("/undercover/checks.svg") bottom left / auto var(--edge-h) repeat-x,
+      var(--paper);
+  }
 }
 .field {
   position: absolute;
@@ -797,8 +869,8 @@
   gap: 18px;
   animation: slam 0.9s ease-out both;
 }
-.finale .emblem {
-  width: clamp(170px, 24vw, 400px);
+.finale .fan {
+  --w: clamp(88px, 13vw, 230px);
 }
 .uc .finale .logo,
 .board .logo {
@@ -881,8 +953,22 @@
 .hand.crowd .pc {
   --w: clamp(64px, min(7.4vw, calc(15 * var(--vh))), 150px);
 }
+.hand.mob {
+  gap: clamp(6px, 0.8vw, 14px);
+}
+.hand.mob .pc {
+  --w: clamp(58px, min(6vw, calc(11 * var(--vh))), 120px);
+}
 .hand.many .pc {
   --w: clamp(98px, min(11vw, calc(20 * var(--vh))), 220px);
+}
+.hand.many.full .pc {
+  --w: clamp(62px, min(7vw, calc(15 * var(--vh))), 150px);
+}
+.hand.many > div {
+  display: grid;
+  align-content: start;
+  justify-items: center;
 }
 .hand.many p {
   margin-top: 8px;
@@ -938,6 +1024,10 @@
 .versus .pc {
   --w: min(33vw, calc(34 * var(--vh)));
 }
+.versus > div {
+  display: grid;
+  justify-items: center;
+}
 .versus p {
   font-size: clamp(14px, 2.2vw, 36px);
 }
@@ -980,16 +1070,19 @@
   width: 100%;
 }
 .squads section {
-  padding: 14px 8px;
-  border-top: 3px solid var(--edge);
+  padding: clamp(8px, calc(2 * var(--vh)), 22px) clamp(8px, 1.4vw, 28px);
+  border-radius: 20px;
+  background: var(--bg2);
 }
 .squads .known {
-  border-color: var(--team);
+  background: var(--face);
 }
 .squads section h3 {
-  margin-bottom: 14px;
-  font-size: clamp(20px, 2vw, 36px);
-  color: var(--text);
+  margin-bottom: clamp(6px, calc(1.4 * var(--vh)), 16px);
+  font-size: clamp(20px, 2.2vw, 42px);
+}
+.squads .known h3 {
+  color: var(--team);
 }
 .squads h3 .pip {
   margin-right: 8px;
@@ -998,13 +1091,27 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+.squads .known > div {
+  flex-direction: column;
+  flex-wrap: nowrap;
 }
 .squads .pc {
-  --w: min(
-    7vw,
-    calc((calc(52 * var(--vh)) - var(--rows) * 8px) / var(--rows) * 0.7)
-  );
+  --w: calc((58 * var(--vh) - var(--rows) * 6px) / var(--rows) * 0.714);
+}
+/* A small card with the name beside it. */
+.squads .known .pc {
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--w) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 1vw, 18px);
+}
+.squads .pc-name {
+  margin: 0;
+  text-align: left;
+  font-size: clamp(14px, min(1.5vw, calc(3 * var(--vh))), 28px);
 }
 .finalists {
   display: flex;
@@ -1108,8 +1215,8 @@
 .uc .board h1 {
   font-size: clamp(44px, min(9vw, calc(15 * var(--vh))), 160px);
 }
-.board .idle-deck > * {
-  --w: min(34vw, calc(17 * var(--vh)));
+.board .fan {
+  --w: min(26vw, calc(17 * var(--vh)));
 }
 .board .figures {
   width: 100%;
@@ -1130,6 +1237,9 @@
 .board .ticker li {
   font-size: clamp(16px, min(2vw, calc(3 * var(--vh))), 34px);
 }
+.board .live {
+  font-size: clamp(14px, min(1.5vw, calc(2.4 * var(--vh))), 26px);
+}
 .board .ticker li + li {
   opacity: 0.6;
 }
@@ -1138,6 +1248,12 @@
   margin: 0;
   padding: 0;
   width: min(100%, 800px);
+  padding: 4px clamp(18px, 2.4vw, 40px);
+  border-radius: 20px;
+  background: var(--light);
+}
+.podium li:last-child {
+  border: 0;
 }
 .podium li {
   display: grid;
@@ -1163,7 +1279,9 @@
   text-align: center;
 }
 .team-row {
-  border-bottom: 1px solid var(--edge);
+  padding: 4px 18px;
+  border-radius: 20px;
+  background: var(--light);
 }
 .team-row summary {
   display: grid;
@@ -1216,13 +1334,14 @@
 .score {
   font-size: 20px;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px) and (orientation: portrait) {
   .squads {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
   }
   .squads section {
     padding: 8px 2px;
+    border-radius: 14px;
   }
   .squads section h3 {
     margin: 0;
@@ -1243,16 +1362,22 @@
   }
   .squads .now h3 {
     padding: 8px 2px;
-    border-top: 3px solid var(--team);
-    text-align: center;
+    border-radius: 14px;
+    background: var(--face);
   }
   .squads .now > div {
     display: flex;
     order: 1;
     grid-column: 1/-1;
+    padding: 14px 18px;
+    border-radius: 20px;
+    background: var(--face);
   }
   .squads .pc {
-    --w: min(27vw, 118px);
+    --w: 42px;
+  }
+  .squads .pc-name {
+    font-size: 18px;
   }
 }
 /* A phone held sideways, such as while casting. */
@@ -1271,6 +1396,13 @@
     font-size: 14px;
     line-height: 1.3;
   }
+  .award-facts ul,
+  .spotlight .moment > div.late {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 18px;
+  }
   .uc .award-facts h3,
   .uc .points {
     font-size: 22px;
@@ -1282,7 +1414,7 @@
     font-size: 150px;
   }
   .hand .pc {
-    --w: 76px;
+    --w: 58px;
   }
   .hand.many .pc {
     --w: 78px;
@@ -1293,10 +1425,36 @@
   .hand.crowd .pc {
     --w: 50px;
   }
+  .pc-name {
+    margin-top: 3px;
+  }
+  .hand.mob .pc-name {
+    font-size: 9px;
+  }
+  .hand.crowd.mob .pc {
+    --w: 42px;
+  }
+  .hand.many.full .pc {
+    --w: 46px;
+  }
+  .hand.many.full {
+    gap: 6px;
+  }
   .hand.many p {
     margin-top: 4px;
     font-size: 14px;
     line-height: 1.2;
+  }
+  .hand.many.full p {
+    margin-top: 0;
+    font-size: 12px;
+  }
+  .hand.many.full small {
+    font-size: 10px;
+  }
+  .hand.many.full .pc-name {
+    margin-inline: -10px;
+    font-size: 10px;
   }
   .moment:has(.hand.one) {
     grid-template-columns: auto minmax(0, 1fr);
@@ -1344,11 +1502,17 @@
     margin-bottom: 6px;
     font-size: 17px;
   }
+  .squads .known > div {
+    gap: calc(24px / var(--rows));
+  }
+  .squads .pc-name {
+    font-size: clamp(11px, calc(48 * var(--vh) / var(--rows)), 14px);
+  }
   .finale {
     gap: 6px;
   }
-  .finale .emblem {
-    width: 120px;
+  .finale .fan {
+    --w: 86px;
   }
   .uc .finale h1 {
     font-size: 64px;
@@ -1357,7 +1521,7 @@
     gap: 8px;
     padding-block: 8px;
   }
-  .board .idle-deck {
+  .board .fan {
     display: none;
   }
   .board .sub {

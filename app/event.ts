@@ -101,6 +101,20 @@ export type Hosted = Draft & {
   guests: Reply[];
 };
 export const instant = (value: string) => value + ":00+05:30";
+// A party counts as on for a while after its end time, or for the whole night
+// when it doesn't have one.
+export const over = (e: { when: string; until: string }) =>
+  Date.parse(instant(e.until || e.when)) + (e.until ? 3 : 12) * 3600000 <
+  Date.now();
+// A party someone is hosting or going to that isn't over yet.
+export type Ongoing = Pick<
+  Draft,
+  "title" | "when" | "until" | "venue" | "city" | "poster" | "undercover"
+> & { id: string; hosting: boolean; answer: string };
+export const gamesUrl = (p: Ongoing) =>
+  p.hosting && p.undercover
+    ? "/host/undercover/" + p.id
+    : `/invite/${p.id}/games`;
 export function display(value: string, withTime = false) {
   if (!value || isNaN(Date.parse(instant(value)))) return "";
   return new Date(instant(value)).toLocaleString("en-IN", {

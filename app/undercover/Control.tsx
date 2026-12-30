@@ -1,7 +1,6 @@
 "use client";
 import { ReactNode, useEffect, useState } from "react";
 import {
-  ArrowLeft,
   Maximize,
   MonitorPlay,
   Pencil,
@@ -10,14 +9,14 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import { isSuit, suitNames, suits } from "../suits";
 import { enableSound, useGame } from "./client";
 import type { HostState } from "./game";
+import { Back, Close } from "./kit";
 import {
   Countdown,
-  Emblem,
+  Fan,
   Logo,
   Pip,
   PlayingCard,
@@ -73,15 +72,12 @@ function Board({ state, offset }: { state: HostState; offset: number }) {
         </ol>
       ) : (
         <>
-          <div className="idle-deck" aria-hidden="true">
-            <PlayingCard down />
-            <PlayingCard down />
-            <PlayingCard down />
-          </div>
+          <Fan />
           <div className="figures">
             <div>
               <b className="num">{state.players}</b>
-              {phase === "LOBBY" ? "ready" : "agents"}
+              {state.players === 1 ? "agent" : "agents"}
+              {phase === "LOBBY" && " ready"}
             </div>
             {phase !== "LOBBY" && (
               <>
@@ -118,6 +114,7 @@ function Board({ state, offset }: { state: HostState; offset: number }) {
     </main>
   );
 }
+const agents = (n: number) => `${n} ${n === 1 ? "agent" : "agents"}`;
 // Which view this device was left in.
 const SAVED = "undercover-view";
 const time = (at: number) =>
@@ -210,7 +207,7 @@ export default function Control({ party }: { party: string }) {
     return (
       <div className="uc">
         <main className="middle-page">
-          <Emblem />
+          <PlayingCard down className="tilt" />
           <p>{problem || (online ? "Loading…" : "Reconnecting…")}</p>
           {problem && (
             <a className="primary" href="/host">
@@ -228,7 +225,7 @@ export default function Control({ party }: { party: string }) {
   const waiting = players.filter((p) => p.claimed && !p.outcome);
   const starting: Confirm = {
     title: "Ready to go undercover?",
-    text: `${players.length} players will get secret missions. Anyone who comes later can still join.`,
+    text: `${agents(players.length)} will get ${players.length === 1 ? "a secret mission" : "secret missions"}. Anyone who comes later can still join.`,
     yes: "Start game",
     body: { action: "start" },
   };
@@ -454,7 +451,7 @@ export default function Control({ party }: { party: string }) {
                 disabled={off || reveal.at === 1}
                 onClick={() => move("back")}
               >
-                <ArrowLeft size={20} />
+                <Back size={19} />
               </button>
               <button
                 className="round"
@@ -570,7 +567,7 @@ export default function Control({ party }: { party: string }) {
         </p>
         <section className="panel">
           {phase !== "COMPLETED" &&
-            state.problems.map((p) => (
+            [...state.problems, ...state.warnings].map((p) => (
               <p key={p} className="note">
                 {p}
               </p>
@@ -581,8 +578,11 @@ export default function Control({ party }: { party: string }) {
           <div className="figures">
             {(lobby
               ? [
+                  [
+                    players.length,
+                    players.length === 1 ? "agent ready" : "agents ready",
+                  ],
                   [people.length, "going"],
-                  [players.length, "joined"],
                   [state.missionCount, "missions"],
                 ]
               : [
@@ -652,7 +652,7 @@ export default function Control({ party }: { party: string }) {
                       disabled={off}
                       onClick={() => run({ action: "unannounce", id: m.id })}
                     >
-                      <X size={17} />
+                      <Close size={16} />
                     </button>
                   </li>
                 ))}

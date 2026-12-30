@@ -11,6 +11,8 @@ import {
   blank,
   Draft,
   instant,
+  Ongoing,
+  over,
   invitation,
 } from "./event";
 export async function publicEvent(id: string, db = database()) {
@@ -41,6 +43,34 @@ export async function dashboard(owner: string) {
       .filter((g) => g.party === row.id)
       .map(({ party, ...g }) => ({ ...g, extra: Boolean(g.extra) })),
   }));
+}
+// The parties someone hosts, or has said yes or maybe to, soonest first.
+export async function ongoing(token: string, owner = ""): Promise<Ongoing[]> {
+  const rows = await database().all(
+    `SELECT p.id,p.details,p.owner=$2 hosting,coalesce(r.answer,'') answer
+     FROM parties p LEFT JOIN responses r ON r.party=p.id AND r.token=$1
+     WHERE p.status='published' AND (p.owner=$2 OR r.answer IN ('Going','Maybe'))`,
+    token,
+    owner,
+  );
+  return rows
+    .map(({ details, ...row }) => {
+      const d = { ...blank, ...details };
+      return {
+        id: row.id,
+        hosting: row.hosting,
+        answer: row.answer,
+        title: d.title,
+        when: d.when,
+        until: d.until,
+        venue: d.venue,
+        city: d.city,
+        poster: d.poster,
+        undercover: d.undercover,
+      };
+    })
+    .filter((p) => !over(p))
+    .sort((a, b) => a.when.localeCompare(b.when));
 }
 function readQuestions(input: any): Questions | null {
   const result: Record<string, unknown> = {};

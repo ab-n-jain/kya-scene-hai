@@ -1,11 +1,13 @@
 "use client";
 import { CSSProperties, ReactNode, useEffect, useState } from "react";
-import { Suit, suits } from "../suits";
+import { Suit, suitNames, suits } from "../suits";
 import { play, useNow } from "./client";
-import { Confetti, Counter, Emblem, Logo, Pip, PlayingCard } from "./parts";
+import { look } from "./kit";
+import { Confetti, Counter, Fan, Logo, Pip, PlayingCard } from "./parts";
 import { agentName } from "./rules";
 import type { Step } from "./score";
-const tint = (suit: Suit) => ({ "--team": suits[suit].color }) as CSSProperties;
+const tint = (suit: Suit) =>
+  ({ "--team": look[suit].ink, "--face": look[suit].face }) as CSSProperties;
 // Cards laid out in a grid that gather into a deck, shuffle and fly away, or do
 // the reverse. Elapsed time is an offset, so late screens join in step.
 function Field({
@@ -97,7 +99,7 @@ export function Opening({
   const now = useNow(offset, 200);
   const elapsed = now - started;
   const lines = [
-    `${players} players.`,
+    `${players} ${players === 1 ? "player" : "players"}.`,
     "4 secret teams.",
     `${missionCount} possible missions.`,
     "3 chances to expose someone.",
@@ -124,7 +126,7 @@ export function Opening({
       )}
       {at >= 5 && (
         <div className="finale">
-          <Emblem />
+          <Fan />
           <h1>
             <Logo />
           </h1>
@@ -166,6 +168,10 @@ function Inside({ step }: { step: Extract<Step, { kind: "inside" }> }) {
     </>
   );
 }
+// Smaller cards when lots of guests share a moment.
+const crowd = (n: number) => (n > 10 ? " crowd mob" : n > 6 ? " crowd" : "");
+const teamCount = (n: number, kind = "") =>
+  `${["No", "One", "Two", "Three", "Four"][n]} ${kind}team${n === 1 ? "" : "s"}`;
 function body(step: Step): ReactNode {
   switch (step.kind) {
     case "title":
@@ -194,13 +200,13 @@ function body(step: Step): ReactNode {
       );
     case "teams": {
       const latest = step.shown.length - 1;
-      const rows = Math.ceil(Math.max(...step.sizes) / 3);
+      const rows = Math.max(...step.sizes);
       return (
         <>
           <h2 className="title">
             {step.shown.length === step.sizes.length
               ? "Meet your teammates."
-              : "Four secret teams"}
+              : teamCount(step.sizes.length, "secret ")}
           </h2>
           <div className="squads" style={{ "--rows": rows } as CSSProperties}>
             {step.sizes.map((size, i) => {
@@ -251,9 +257,9 @@ function body(step: Step): ReactNode {
         <>
           <h2 className="title">{step.title}</h2>
           <p className="sub">{step.line}</p>
-          <div className={"hand" + (step.agents.length > 6 ? " crowd" : "")}>
+          <div className={"hand" + crowd(step.agents.length)}>
             {step.suits?.map((s) => (
-              <Pip key={s} suit={s} className="huge" />
+              <Pip key={s} suit={s} big className="huge" />
             ))}
             {step.agents.map((a, i) => (
               <PlayingCard key={a.id} {...a} turn delay={700 + i * 200} />
@@ -276,12 +282,16 @@ function body(step: Step): ReactNode {
           <h2 className="title">{award.title}</h2>
           <p className="sub">{award.line}</p>
           <div
-            className={
-              "hand" + (one ? " one" : award.winners.length > 6 ? " crowd" : "")
-            }
+            className={"hand" + (one ? " one" : crowd(award.winners.length))}
           >
             {award.winners.map((w) => (
-              <PlayingCard key={w.id} {...w} turn delay={2000} />
+              <PlayingCard
+                key={w.id}
+                {...w}
+                name={one ? undefined : w.name}
+                turn
+                delay={2000}
+              />
             ))}
           </div>
           <div
@@ -317,7 +327,7 @@ function body(step: Step): ReactNode {
           </div>
           <Confetti
             delay={2200}
-            colours={award.winners.map((w) => suits[w.suit].color)}
+            colours={award.winners.map((w) => look[w.suit].ink)}
             shapes={award.winners.map((w) => w.suit)}
           />
         </>
@@ -326,13 +336,13 @@ function body(step: Step): ReactNode {
     case "finalists":
       return (
         <>
-          <p className="headline late">Four teams.</p>
+          <p className="headline late">
+            {teamCount((step.teams || suitNames).length)}.
+          </p>
           <div className="finalists">
-            {(["hearts", "diamonds", "clubs", "spades"] as Suit[]).map(
-              (s, i) => (
-                <Pip key={s} suit={s} className={"huge pulse p" + i} />
-              ),
-            )}
+            {(step.teams || suitNames).map((s, i) => (
+              <Pip key={s} suit={s} big className={"huge pulse p" + i} />
+            ))}
           </div>
           <p
             className="headline late"
@@ -349,7 +359,7 @@ function body(step: Step): ReactNode {
           <div className="champions">
             {step.teams.map((t) => (
               <section key={t.suit} style={tint(t.suit)}>
-                <Pip suit={t.suit} className="champ" />
+                <Pip suit={t.suit} big className="champ" />
                 <h1>{suits[t.suit].label}</h1>
                 <p className="points num">
                   <Counter to={t.average} places={2} delay={900} />
@@ -380,7 +390,7 @@ function body(step: Step): ReactNode {
           <Confetti
             big
             delay={900}
-            colours={step.teams.map((t) => suits[t.suit].color)}
+            colours={step.teams.map((t) => look[t.suit].ink)}
             shapes={step.teams.map((t) => t.suit)}
           />
         </>
@@ -389,7 +399,9 @@ function body(step: Step): ReactNode {
       return (
         <>
           <h2 className="title">Well played, agents.</h2>
-          <div className="hand many">
+          <div
+            className={"hand many" + (step.agents.length > 7 ? " full" : "")}
+          >
             {step.agents.map((a, i) => (
               <div key={a.id}>
                 <PlayingCard {...a} turn delay={300 + i * 130} />
@@ -402,7 +414,7 @@ function body(step: Step): ReactNode {
           </div>
           <Confetti
             delay={1200}
-            colours={step.agents.map((a) => suits[a.suit].color)}
+            colours={step.agents.map((a) => look[a.suit].ink)}
             shapes={step.agents.map((a) => a.suit)}
           />
         </>

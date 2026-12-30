@@ -1039,3 +1039,19 @@ body:has(.welcome) header {
 .soon p {
   margin: 10px 0 0;
 }
+.games .pick {
+  width: 100%;
+  margin-top: 14px;
+  padding: 18px;
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 18px;
+  background: #ffefe2;
+}
+.games .pick small {
+  display: block;
+  text-align: left;
+}
+.games .soon a {
+  margin: 18px auto 0;
+}

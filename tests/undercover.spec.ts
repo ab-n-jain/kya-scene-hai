@@ -213,9 +213,24 @@ test("the host fixes a name, starts, and everyone gets a secret", async ({
     tv.waitForTimeout(Math.max(0, started + ms - Date.now()));
   await until(3400);
   // Names only: no suit or rank on any card.
-  await expect(tv.locator(".pc-rank")).toHaveCount(0);
+  expect(
+    await tv.evaluate(() => [
+      ...new Set(
+        [...document.querySelectorAll<HTMLElement>(".pc-front")].map(
+          (card) => card.style.backgroundImage,
+        ),
+      ),
+    ]),
+  ).toEqual(['url("/undercover/name.svg")']);
   await expect(tv.locator(".pc-name").first()).toHaveText(names[0]);
   await shot(tv, "05-open-names");
+  // The whole deck is there, and works without the kit's fonts.
+  for (const suit of ["hearts", "spades", "diamonds", "clubs"])
+    for (const rank of "A K Q J 10 9 8 7 6 5 4 3 2".split(" ")) {
+      const card = await host.get(`/undercover/${suit}-${rank}.svg`);
+      expect(card.ok()).toBe(true);
+      expect(await card.text()).not.toContain("<text");
+    }
   // No name is cut off or split inside a word.
   expect(
     await tv.evaluate(() =>

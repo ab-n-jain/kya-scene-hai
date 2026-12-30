@@ -253,7 +253,7 @@ for (const width of [390, 1440])
       await expect(guest.getByText("You can add 3 more songs.")).toBeVisible();
 
       await page.reload();
-      await page.getByText("Dance night").click();
+      await page.getByRole("button", { name: "Manage party" }).click();
       await expect(page.locator(".song").first()).toContainText(
         "Added by Neha Singh",
       );

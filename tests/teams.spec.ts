@@ -215,7 +215,7 @@ test("cards only play when the host switches teams on", async ({
 
   // The host switches it on in the editor.
   await page.goto("/host");
-  await page.getByText("Quiet dinner").click();
+  await page.getByRole("button", { name: "Manage party" }).click();
   await expect(page.getByRole("group", { name: "Teams" })).toHaveCount(0);
   const flip = async () => {
     await page.getByRole("button", { name: "Edit scene" }).click();

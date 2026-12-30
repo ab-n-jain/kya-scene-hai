@@ -158,7 +158,7 @@ for (const width of [390, 1440])
       ).status(),
     ).toBe(400);
     await other.close();
-    await page.locator(".entry").click();
+    await click("Manage party");
     page.on("dialog", (dialog) => dialog.accept());
     await click("Cancel party");
     await expect(page.locator(".entry")).toContainText("Cancelled");

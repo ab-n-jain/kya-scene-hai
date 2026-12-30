@@ -43,11 +43,13 @@ The first time a guest confirms they're going, a deck fans open and they pick on
 
 Suits also split each party into four teams. A suit is left out of the deck once it is 2 or more guests ahead of the smallest team, counting only guests who are going. The server checks again when a guest picks, so simultaneous picks can't unbalance the teams. A guest who already has a suit joins that team at their next party if it's open, and picks again if it isn't. Hosts see the teams above the guest list, and guests see theirs on the card they can download and share. That card is only for fun and isn't needed for entry.
 
-Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`, as are the Undercover cards.
+Guests who answer Maybe see the cards only once they switch to Going. Anyone who skips, and any host, can pick a suit from the account menu. The card images and suit icons in public/cards are drawn by `node scripts/cards.mjs`. Undercover has its own deck.
 
 ## Party games
 
 The joystick on an invitation opens the party's games at `/invite/<id>/games`.
+The one on the home page opens `/games`, which goes straight to your current
+party's games, or lets you choose when you have more than one.
 
 ### Undercover
 
@@ -57,7 +59,8 @@ and hides everyone's suit, which becomes their secret team.
 
 1. Guests who are going open the joystick and join.
 2. The host opens **Run Undercover** from the party page, fixes any made-up
-   names and starts the game. For a big screen, cast the phone in **Party view**
+   names and starts the game whenever they like. Guests in the lobby see how many
+   agents are ready, never who, and their phones move on by themselves. For a big screen, cast the phone in **Party view**
    or log in as the host on a TV. Party view shows no secrets.
 3. Everyone gets a rank and one of 31 missions, with 10 minutes to accept it or
    swap it once. After that, guessing opens. Latecomers can join until gameplay
@@ -67,6 +70,9 @@ and hides everyone's suit, which becomes their secret team.
 
 How it works:
 
+- The cards in `public/undercover` come from the Undercover UI kit, with the
+  ranks turned into shapes so they need no font. `kit.tsx` has its suits and
+  icons, and `undercover.css` its colours, buttons and rows.
 - `app/undercover/game.ts` holds the rules and decides what each person may
   see. `score.ts` does the scoring, awards and reveal script. `rules.ts` has
   the settings.

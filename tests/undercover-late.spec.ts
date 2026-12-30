@@ -194,3 +194,123 @@ test("latecomers are dealt in until gameplay ends", async ({
   expect(end.reveal.of).toBeGreaterThan(10);
   await db.end();
 });
+
+// The host decides when to begin, even with a single guest in the lobby.
+test("the lobby shows a count, and the host starts at any time", async ({
+  browser,
+  playwright,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  const db = new Client(process.env.SCENE_TEST_URL);
+  await db.connect();
+  const desk = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  await desk.goto("/");
+  await desk.request.post("/api/rsvp?host", {
+    data: {
+      action: "register",
+      name: "Lobby Host",
+      phone: "9550000001",
+      password: "private-test-only",
+    },
+  });
+  const made = await desk.request.post("/api/rsvp?host", {
+    data: {
+      manage: "publish",
+      details: {
+        ...blank,
+        title: "Early Start",
+        host: "Lobby Host",
+        venue: "The Loft",
+        city: "Bengaluru",
+        when: "2030-12-31T19:30",
+        undercover: true,
+      },
+    },
+  });
+  const party = (await made.json()).events[0].id;
+  const url = "/api/rsvp/undercover?event=" + party;
+  const host = async (data: object) => {
+    const r = await desk.request.post(url + "&host", { data });
+    expect(r.ok(), await r.text()).toBe(true);
+    return r.json();
+  };
+  await desk.goto("/host/undercover/" + party);
+  await expect(desk.locator(".figures")).toHaveText("0agents ready");
+  await expect(desk.getByRole("button", { name: "Start game" })).toHaveCount(0);
+
+  // One guest joins on a phone and waits in the lobby.
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 780 },
+  });
+  await phone.goto("/invite/" + party);
+  await phone.request.post("/api/rsvp?event=" + party, {
+    data: { name: "Asha Lobby", phone: "9550000002", answer: "Going" },
+  });
+  await phone.goto(`/invite/${party}/games`);
+  await phone.getByRole("button", { name: "Join game" }).click();
+  await expect(phone.getByText("1 agent ready")).toBeVisible();
+  await expect(desk.locator(".figures")).toHaveText("1agent ready");
+  // Two people with one name are pointed out, but don't hold up the start.
+  const twins = [];
+  for (const n of [3, 4]) {
+    const who = await playwright.request.newContext({ baseURL });
+    twins.push(who);
+    await who.post("/api/rsvp?event=" + party, {
+      data: { name: "Dev Lobby", phone: "955000000" + n, answer: "Going" },
+    });
+    await who.post(url, { data: { action: "join" } });
+  }
+  await expect(phone.getByText("3 agents ready")).toBeVisible();
+  await expect(desk.locator(".figures")).toHaveText("3agents ready");
+  // Neither the page nor its data names anyone.
+  const seen = await (await phone.request.get(url)).text();
+  for (const name of ["Asha Lobby", "Dev Lobby", "Lobby Host"]) {
+    expect(seen).not.toContain(name);
+    await expect(phone.getByText(name)).toHaveCount(0);
+    await expect(desk.getByText(name)).toHaveCount(0);
+  }
+  const state = await (await desk.request.get(url + "&host")).json();
+  expect([state.problems.length, state.warnings.length]).toEqual([0, 1]);
+  await phone.screenshot({ path: "test-results/uc-lobby-guest.png" });
+  await desk.screenshot({ path: "test-results/uc-lobby-host.png" });
+  await desk.getByRole("button", { name: "Host controls" }).click();
+  await desk.getByRole("button", { name: "Open controls" }).click();
+  await expect(desk.getByText("3agents ready")).toBeVisible();
+  await desk.screenshot({ path: "test-results/uc-lobby-controls.png" });
+  await desk.getByRole("button", { name: "Start game" }).click();
+  await desk
+    .getByRole("dialog")
+    .getByRole("button", { name: "Start game" })
+    .click();
+  // The guest's phone moves on by itself, from the opening to the mission.
+  await expect(phone.locator(".opening")).toBeVisible();
+  await host({ action: "skip-opening" });
+  await expect(phone.getByText("Your identity awaits.")).toBeVisible();
+  await expect(phone.getByText("Time to choose")).toBeVisible();
+
+  // A game with an empty team still reaches the end.
+  await host({ action: "close" });
+  await host({ action: "finalise" });
+  const { rows } = await db.query(
+    "SELECT results FROM undercover_games WHERE party=$1",
+    [party],
+  );
+  const { steps } = rows[0].results;
+  for (let i = 0; i < steps.length; i++) {
+    const { reveal } = await (await desk.request.get(url + "&host")).json();
+    await expect(
+      phone.locator(`[data-step="${reveal.version}"]`),
+    ).toBeVisible();
+    if (steps[i].kind === "finalists") {
+      await expect(phone.getByText("Three teams.")).toBeVisible();
+      await expect(phone.locator(".finalists .pip")).toHaveCount(3);
+    }
+    await host({ action: "reveal", move: "next", version: reveal.version });
+  }
+  await expect(phone.getByText("Your night as an agent")).toBeVisible();
+  await Promise.all(twins.map((t) => t.dispose()));
+  await desk.close();
+  await phone.close();
+  await db.end();
+});

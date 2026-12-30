@@ -62,7 +62,7 @@ for (const width of [390, 1440])
       await expect(button).toHaveCount(0);
 
       await page.goto("/host");
-      await page.locator(".entry").click();
+      await page.getByRole("button", { name: "Manage party" }).click();
       await page.getByRole("button", { name: "Edit scene" }).click();
       const field = page.getByLabel("Swiggy address link");
       const link = "https://www.swiggy.com/share/address/abc123";

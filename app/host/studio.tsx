@@ -8,8 +8,11 @@ import {
   Hosted,
   Draft,
   display,
-  instant,
+  gamesUrl,
+  Ongoing,
   options,
+  over,
+  instant,
   posterUrl,
   prompts,
   MAX_OPTIONS,
@@ -46,10 +49,7 @@ const endpoint = "/api/rsvp?host";
 function state(e: Hosted) {
   if (e.status === "draft") return "Drafts";
   if (e.status === "cancelled") return "Cancelled";
-  return Date.parse(instant(e.until || e.when)) + (e.until ? 0 : 10800000) <
-    Date.now()
-    ? "Past"
-    : "Upcoming";
+  return over(e) ? "Past" : "Upcoming";
 }
 const guests = (e: Hosted) =>
   e.guests.reduce(
@@ -59,6 +59,7 @@ const guests = (e: Hosted) =>
 export default function Studio() {
   const [account, user] = useState<Account | null>(null);
   const [events, list] = useState<Hosted[]>([]);
+  const [parties, setParties] = useState<Ongoing[]>([]);
   const [id, select] = useState("");
   const current = events.find((e) => e.id === id);
   const [draft, edit] = useState<Draft | null>(null);
@@ -140,6 +141,7 @@ export default function Studio() {
       }
       user(data.account);
       list(data.events);
+      setParties(data.parties);
       if (data.account && !body && !account) {
         try {
           const saved = JSON.parse(
@@ -331,7 +333,57 @@ export default function Studio() {
       <div role="status">{note || (busy ? "Working…" : "")}</div>
     </>
   );
-  const visible = events.filter((e) => filter === "All" || state(e) === filter);
+  // The next party opens the page, along with any others they're going to.
+  const featured = parties.filter((p, i) => !i || !p.hosting);
+  const others = events.filter((e) => !featured.some((p) => p.id === e.id));
+  const visible = others.filter((e) => filter === "All" || state(e) === filter);
+  const now = featured.map((p) => {
+    const mine = events.find((e) => e.id === p.id);
+    return (
+      <section className="now" key={p.id} aria-label={p.title}>
+        <img src={posterUrl(p.poster)} alt="" />
+        <div>
+          <div className="script">
+            {Date.parse(instant(p.when)) <= Date.now()
+              ? "Happening now"
+              : "Coming up"}
+          </div>
+          <h2>{p.title}</h2>
+          <p>
+            {display(p.when, true)} IST · {p.venue}, {p.city}
+          </p>
+          <p>
+            {mine
+              ? `You're hosting · ${guests(mine)} of ${mine.capacity} going`
+              : p.answer === "Going"
+                ? "You're going"
+                : "You're a maybe"}
+          </p>
+          <div className="controls">
+            {mine ? (
+              <button
+                className="primary"
+                onClick={() => {
+                  select(p.id);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                Manage party <ArrowRight size={18} />
+              </button>
+            ) : (
+              <a className="primary" href={"/invite/" + p.id}>
+                Open invite <ArrowRight size={18} />
+              </a>
+            )}
+            <a className="share" href={gamesUrl(p)}>
+              <Joystick size={18} />
+              Party games
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+  });
   const rows = current?.guests.filter(
     (g) =>
       (!answer || answer === g.answer) &&
@@ -403,143 +455,146 @@ export default function Studio() {
         {loading ? (
           <p role="status">Opening your scenes…</p>
         ) : !account ? (
-          <div className="spread">
-            <div className="art">
-              <img src="/cheers.png" alt="Two cocktails raised in a toast" />
-            </div>
-            <form
-              onSubmit={auth}
-              key={recovering ? "recover" : "auth"}
-              method="post"
-            >
-              <div className="script">Host a scene</div>
-              <h1>
-                {recovering
-                  ? "Reset password"
-                  : signup
-                    ? "Start planning"
-                    : "Welcome back"}
-              </h1>
-              <p>
-                {recovering
-                  ? "Use the one-time code from your private Scene workspace. Your events and guest lists will stay in place."
-                  : signup
-                    ? "Set a password to save your parties and guest lists."
-                    : "Log in to create a party or check who's coming."}
-              </p>
-              {signup && (
-                <label>
-                  Your name
-                  <input
-                    autoComplete="name"
-                    name="name"
-                    maxLength={60}
-                    required
-                  />
-                </label>
-              )}
-              {recovering ? (
-                <label>
-                  Recovery code
-                  <input
-                    required
-                    autoComplete="one-time-code"
-                    name="code"
-                    spellCheck={false}
-                  />
-                </label>
-              ) : (
-                <label>
-                  Phone number
-                  <span className="phone">
-                    +91
+          <>
+            {now}
+            <div className="spread">
+              <div className="art">
+                <img src="/cheers.png" alt="Two cocktails raised in a toast" />
+              </div>
+              <form
+                onSubmit={auth}
+                key={recovering ? "recover" : "auth"}
+                method="post"
+              >
+                <div className="script">Host a scene</div>
+                <h1>
+                  {recovering
+                    ? "Reset password"
+                    : signup
+                      ? "Start planning"
+                      : "Welcome back"}
+                </h1>
+                <p>
+                  {recovering
+                    ? "Use the one-time code from your private Scene workspace. Your events and guest lists will stay in place."
+                    : signup
+                      ? "Set a password to save your parties and guest lists."
+                      : "Log in to create a party or check who's coming."}
+                </p>
+                {signup && (
+                  <label>
+                    Your name
+                    <input
+                      autoComplete="name"
+                      name="name"
+                      maxLength={60}
+                      required
+                    />
+                  </label>
+                )}
+                {recovering ? (
+                  <label>
+                    Recovery code
                     <input
                       required
-                      type="tel"
-                      name="phone"
-                      autoComplete="username"
-                      placeholder="10-digit mobile number"
+                      autoComplete="one-time-code"
+                      name="code"
+                      spellCheck={false}
                     />
-                  </span>
-                </label>
-              )}
-              <label>
-                {recovering ? "New password" : "Password"}
-                <input
-                  required
-                  type={visiblePassword ? "text" : "password"}
-                  name="password"
-                  minLength={10}
-                  maxLength={128}
-                  placeholder="At least 10 characters"
-                  autoComplete={
-                    signup || recovering ? "new-password" : "current-password"
-                  }
-                />
-              </label>
-              {recovering && (
+                  </label>
+                ) : (
+                  <label>
+                    Phone number
+                    <span className="phone">
+                      +91
+                      <input
+                        required
+                        type="tel"
+                        name="phone"
+                        autoComplete="username"
+                        placeholder="10-digit mobile number"
+                      />
+                    </span>
+                  </label>
+                )}
                 <label>
-                  Confirm new password
+                  {recovering ? "New password" : "Password"}
                   <input
-                    name="confirm"
                     required
+                    type={visiblePassword ? "text" : "password"}
+                    name="password"
                     minLength={10}
                     maxLength={128}
-                    type={visiblePassword ? "text" : "password"}
-                    autoComplete="new-password"
+                    placeholder="At least 10 characters"
+                    autoComplete={
+                      signup || recovering ? "new-password" : "current-password"
+                    }
                   />
                 </label>
-              )}
-              <div className="auth-tools">
-                <label className="privacy">
-                  <input
-                    type="checkbox"
-                    checked={visiblePassword}
-                    onChange={(e) => reveal(e.target.checked)}
-                  />
-                  Show password
-                </label>
-                {!recovering && !signup && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      warn("");
-                      recover(true);
-                      reveal(false);
-                    }}
-                  >
-                    Forgot password?
-                  </button>
+                {recovering && (
+                  <label>
+                    Confirm new password
+                    <input
+                      name="confirm"
+                      required
+                      minLength={10}
+                      maxLength={128}
+                      type={visiblePassword ? "text" : "password"}
+                      autoComplete="new-password"
+                    />
+                  </label>
                 )}
-              </div>
-              {feedback}
-              <button className="primary" disabled={busy}>
-                {recovering
-                  ? "Reset and log in"
-                  : signup
-                    ? "Create account"
-                    : "Log in"}
-                <ArrowRight />
-              </button>
-              <button
-                type="button"
-                className="text"
-                onClick={() => {
-                  if (recovering) recover(false);
-                  else toggle(!signup);
-                  reveal(false);
-                  warn("");
-                }}
-              >
-                {recovering
-                  ? "Back to login"
-                  : signup
-                    ? "I already have an account"
-                    : "Create an account"}
-              </button>
-            </form>
-          </div>
+                <div className="auth-tools">
+                  <label className="privacy">
+                    <input
+                      type="checkbox"
+                      checked={visiblePassword}
+                      onChange={(e) => reveal(e.target.checked)}
+                    />
+                    Show password
+                  </label>
+                  {!recovering && !signup && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        warn("");
+                        recover(true);
+                        reveal(false);
+                      }}
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                {feedback}
+                <button className="primary" disabled={busy}>
+                  {recovering
+                    ? "Reset and log in"
+                    : signup
+                      ? "Create account"
+                      : "Log in"}
+                  <ArrowRight />
+                </button>
+                <button
+                  type="button"
+                  className="text"
+                  onClick={() => {
+                    if (recovering) recover(false);
+                    else toggle(!signup);
+                    reveal(false);
+                    warn("");
+                  }}
+                >
+                  {recovering
+                    ? "Back to login"
+                    : signup
+                      ? "I already have an account"
+                      : "Create an account"}
+                </button>
+              </form>
+            </div>
+          </>
         ) : draft ? (
           <>
             <button
@@ -1106,6 +1161,7 @@ export default function Studio() {
               </button>
             </div>
             {feedback}
+            {now}
             {!events.length ? (
               <div className="empty">
                 <img src="/cheers.png" alt="" />
@@ -1115,40 +1171,44 @@ export default function Studio() {
                 </p>
               </div>
             ) : (
-              <>
-                <div className="controls tabs">
-                  {["All", "Upcoming", "Drafts", "Past", "Cancelled"].map(
-                    (t) => (
-                      <button
-                        aria-pressed={t === filter}
-                        key={t}
-                        onClick={() => tab(t)}
-                      >
-                        {t}
-                      </button>
-                    ),
-                  )}
-                </div>
-                {!visible.length && <p>No scenes in this section.</p>}
-                {visible.map((e) => (
-                  <button
-                    key={e.id}
-                    className="entry"
-                    onClick={() => select(e.id)}
-                  >
-                    <img src={posterUrl(e.poster)} alt="" />
-                    <span>
-                      <small>{e.status === "draft" ? "Draft" : state(e)}</small>
-                      <b>{e.title}</b>
-                      {display(e.when, true) || "Date to come"}
-                    </span>
-                    <span>
-                      <Users size={16} /> {guests(e)} / {e.capacity}
-                    </span>
-                    <ArrowRight />
-                  </button>
-                ))}
-              </>
+              others.length > 0 && (
+                <>
+                  <div className="controls tabs">
+                    {["All", "Upcoming", "Drafts", "Past", "Cancelled"].map(
+                      (t) => (
+                        <button
+                          aria-pressed={t === filter}
+                          key={t}
+                          onClick={() => tab(t)}
+                        >
+                          {t}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                  {!visible.length && <p>No scenes in this section.</p>}
+                  {visible.map((e) => (
+                    <button
+                      key={e.id}
+                      className="entry"
+                      onClick={() => select(e.id)}
+                    >
+                      <img src={posterUrl(e.poster)} alt="" />
+                      <span>
+                        <small>
+                          {e.status === "draft" ? "Draft" : state(e)}
+                        </small>
+                        <b>{e.title}</b>
+                        {display(e.when, true) || "Date to come"}
+                      </span>
+                      <span>
+                        <Users size={16} /> {guests(e)} / {e.capacity}
+                      </span>
+                      <ArrowRight />
+                    </button>
+                  ))}
+                </>
+              )
             )}
           </>
         )}
