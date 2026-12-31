@@ -2,9 +2,8 @@
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Suit, suits } from "../suits";
 import { calm, clock, useNow } from "./client";
-import { look } from "./kit";
+import { art, look, star } from "./kit";
 import { agentName, Message, ranks } from "./rules";
-const art = (name: string) => `/undercover/${name}.svg`;
 export function Pip({
   suit,
   className,
@@ -12,10 +11,18 @@ export function Pip({
 }: {
   suit: Suit;
   className?: string;
-  // Adds the outline and shine from the aces.
+  // The hand-drawn version from the aces.
   big?: boolean;
 }) {
   const { ink, path } = look[suit];
+  if (big)
+    return (
+      <img
+        src={art("pip-" + suit)}
+        className={"pip " + (className || "")}
+        alt={suits[suit].label}
+      />
+    );
   return (
     <svg
       viewBox="-34 -34 68 68"
@@ -23,16 +30,7 @@ export function Pip({
       role="img"
       aria-label={suits[suit].label}
     >
-      {big && <path d={path} fill="#263458" transform="scale(1.06)" />}
       <path d={path} fill={ink} />
-      {big && (
-        <path
-          d="M-10-13L-14-8"
-          stroke="#fffaf0"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-      )}
     </svg>
   );
 }
@@ -52,7 +50,9 @@ export function useArt() {
     const faces = Object.keys(suits).flatMap((s) =>
       ranks.map((rank) => `${s}-${rank}`),
     );
-    for (const name of ["back", "name", ...faces]) new Image().src = art(name);
+    const pips = Object.keys(suits).map((s) => "pip-" + s);
+    for (const name of ["back", "name", ...pips, ...faces])
+      new Image().src = art(name);
   }, []);
 }
 export function Logo() {
@@ -151,7 +151,7 @@ export function Ticker({ list, rows = 1 }: { list: Message[]; rows?: number }) {
         {shown.map((m) => (
           <li key={m.id + (rows > 1 ? "" : "-" + at)} className={m.kind}>
             {m.kind === "host" && <b>Host</b>}
-            {m.suit && <Pip suit={m.suit as Suit} />}
+            {m.suit && <Pip suit={m.suit as Suit} big />}
             <span>{m.text}</span>
           </li>
         ))}
@@ -203,10 +203,12 @@ export function Confetti({
   useEffect(() => {
     if (calm()) return;
     const [inkList, shapeList] = looks.split("|");
-    const inksIn = [...inkList.split(","), "#e5a825", "#c83121"];
+    const inksIn = [...inkList.split(","), "#d5a44c", "#ca3525"];
     const paths = shapeList
       .split(",")
-      .map((s) => new Path2D(look[s as Suit].path));
+      .map((s) => look[s as Suit].path)
+      .concat(star)
+      .map((path) => new Path2D(path));
     let frame = 0;
     const el = canvas.current!;
     const start = () => {

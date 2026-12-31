@@ -107,6 +107,9 @@ export const over = (e: { when: string; until: string }) =>
   Date.parse(instant(e.until || e.when)) + (e.until ? 3 : 12) * 3600000 <
   Date.now();
 // A party someone is hosting or going to that isn't over yet.
+// "NYE '27 | One Last Party" is just "NYE '27" on the games screens.
+export const shortTitle = (title: string) =>
+  title.split(/\s+\|\s+/)[0].trim() || title;
 export type Ongoing = Pick<
   Draft,
   "title" | "when" | "until" | "venue" | "city" | "poster" | "undercover"

@@ -1,18 +1,20 @@
-/* Colours, buttons, rows and cards follow the Undercover UI kit. The page
+/* Colours, buttons, rows and cards follow the crayon Undercover UI kit. The page
    around them is Scene's. */
 .uc {
-  --red: #c83121;
-  --ink: #29211c;
-  --paper: #fff5e8;
+  --red: #ca3525;
+  --deep: #ae2618;
+  --ink: #26221f;
+  --paper: #fff9ee;
   --light: #fffaf0;
   --line: #dfcbb8;
   --bg2: #f8e7d7;
-  background: var(--paper);
+  --grain: url("/undercover/grain.webp") 0 0/145px;
+  background: var(--grain), var(--paper);
   color: var(--ink);
   --text: var(--ink);
   --dim: #64584e;
-  --good: #526328;
-  --bad: #aa271c;
+  --good: #61652e;
+  --bad: #ae2618;
   --edge: var(--line);
   --vh: 1vh;
   min-height: 100dvh;
@@ -92,7 +94,7 @@
 }
 .uc .primary,
 .uc .share {
-  border-radius: 15px;
+  border-radius: 23px;
   transition: transform 0.18s;
 }
 .uc .primary {
@@ -163,7 +165,7 @@
   display: inline;
   min-height: 36px;
   padding: 4px 0;
-  color: #a12e20;
+  color: var(--deep);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -218,7 +220,7 @@
 }
 .note a {
   display: inline;
-  color: #a12e20;
+  color: var(--deep);
   text-decoration: underline;
 }
 .uc .middle-page {
@@ -237,6 +239,65 @@
 .tilt {
   --w: 130px;
   transform: rotate(-3deg);
+}
+.uc-icon {
+  flex: none;
+  object-fit: contain;
+  vertical-align: middle;
+}
+.empty .uc-icon {
+  display: block;
+  margin: 24px auto 8px;
+}
+.uc h2.title .uc-icon {
+  width: 1.4em;
+  height: 1.4em;
+  margin: -0.4em 0.2em -0.4em 0;
+}
+@media (orientation: portrait) {
+  .uc h2.title .uc-icon {
+    display: block;
+    width: 2em;
+    height: 2em;
+    margin: 0 auto 0.1em;
+  }
+}
+.shots {
+  display: grid;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(17px, min(2vw, calc(3.2 * var(--vh))), 32px);
+  line-height: 1.25;
+}
+.shots li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6em;
+  text-align: left;
+}
+.moment > :has(> .shots) {
+  width: 100%;
+}
+.shots b span {
+  display: inline-block;
+  margin-right: 0.25em;
+}
+.shots b:first-child {
+  text-align: right;
+}
+.shots .uc-icon {
+  width: 1.9em;
+  height: 1.9em;
+  margin-block: -0.4em;
+}
+.versus .middle .uc-icon {
+  display: block;
+  width: clamp(48px, 9vw, 150px);
+  height: auto;
+  margin: auto;
 }
 .pip {
   width: 1.35em;
@@ -294,7 +355,7 @@
 }
 .pc-back {
   transform: rotateY(180deg);
-  background: var(--red) url("/undercover/back.svg") center/100% 100%;
+  background: var(--red) url("/undercover/back.webp") center/100% 100%;
 }
 .pc-name {
   display: block;
@@ -378,23 +439,28 @@
   min-width: 0;
 }
 .ticker li {
+  display: flex;
+  gap: 0.6em;
   animation: late 0.45s ease-out backwards;
   font-size: 15px;
-  line-height: 1.35;
+  line-height: 1.4;
+}
+.ticker li + li {
+  margin-top: 0.7em;
 }
 .ticker li > .pip {
-  margin-right: 7px;
+  flex: none;
+  margin-top: 0.02em;
 }
 .ticker .host b {
-  margin-right: 8px;
-  color: var(--red);
+  color: var(--deep);
 }
 .ticker .flavour {
   color: var(--dim);
   font-style: italic;
 }
 .live {
-  color: var(--red);
+  color: var(--deep);
   font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
@@ -477,7 +543,7 @@
   margin: 0;
   border: 0;
   border-top: 1px solid var(--edge);
-  background: var(--paper);
+  background: var(--grain), var(--paper);
 }
 .tabs button {
   flex-direction: column;
@@ -487,7 +553,9 @@
   color: var(--dim);
 }
 .tabs [aria-current] {
-  color: var(--red);
+  border-radius: 14px;
+  background: var(--bg2);
+  color: var(--deep);
 }
 .uc .list {
   list-style: none;
@@ -619,13 +687,13 @@
   font-size: 14px;
 }
 .figures > :nth-child(4n + 1) b {
-  color: #526328;
+  color: #61652e;
 }
 .figures > :nth-child(4n + 2) b {
-  color: #b34b19;
+  color: #994c2d;
 }
 .figures > :nth-child(4n + 3) b {
-  color: #28375e;
+  color: #41465e;
 }
 .figures > :nth-child(4n) b {
   color: var(--red);
@@ -735,7 +803,9 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--paper) center / cover url("/undercover/backdrop.svg");
+  background:
+    var(--grain),
+    var(--paper) center / cover url("/undercover/backdrop.svg");
 }
 /* Wide screens get the kit's plain paper with a checked edge. */
 @media (min-aspect-ratio: 1/1) {
@@ -745,6 +815,7 @@
     background:
       url("/undercover/checks.svg") top left / auto var(--edge-h) repeat-x,
       url("/undercover/checks.svg") bottom left / auto var(--edge-h) repeat-x,
+      var(--grain),
       var(--paper);
   }
 }
@@ -1093,25 +1164,31 @@
   justify-content: center;
   gap: 6px;
 }
-.squads .known > div {
-  flex-direction: column;
-  flex-wrap: nowrap;
+.squads {
+  --gap: clamp(6px, 0.7vw, 14px);
+  --name: clamp(
+    11px,
+    min(calc(4vw / var(--cols)), calc(2.4 * var(--vh))),
+    26px
+  );
+  /* As wide as the panel allows, unless the rows would get too tall. */
+  --w: min(
+    calc((20vw - 14px) / var(--cols) - var(--gap)),
+    calc((60 * var(--vh) / var(--lines) - var(--name) * 2.8) * 0.7)
+  );
+}
+.squads section > div {
+  gap: var(--gap);
+  width: fit-content;
+  max-width: calc(var(--cols) * (var(--w) + var(--gap)));
+  margin: auto;
 }
 .squads .pc {
-  --w: calc((58 * var(--vh) - var(--rows) * 6px) / var(--rows) * 0.714);
-}
-/* A small card with the name beside it. */
-.squads .known .pc {
-  width: 100%;
-  display: grid;
-  grid-template-columns: var(--w) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(8px, 1vw, 18px);
+  --w: inherit;
 }
 .squads .pc-name {
-  margin: 0;
-  text-align: left;
-  font-size: clamp(14px, min(1.5vw, calc(3 * var(--vh))), 28px);
+  margin: 0.3em calc(var(--gap) * -0.4) 0;
+  font-size: calc(var(--name) * var(--fit, 1));
 }
 .finalists {
   display: flex;
@@ -1243,6 +1320,14 @@
 .board .ticker li + li {
   opacity: 0.6;
 }
+@media (orientation: landscape) {
+  .board .fan {
+    --w: calc(13.5 * var(--vh));
+  }
+  .board .ticker li + li {
+    margin-top: 0.4em;
+  }
+}
 .podium {
   list-style: none;
   margin: 0;
@@ -1266,6 +1351,18 @@
   text-align: left;
 }
 
+.played {
+  text-align: center;
+}
+.uc .past {
+  margin-top: 40px;
+}
+.past h2 {
+  margin-bottom: 10px;
+}
+.past .link {
+  flex: none;
+}
 .uc .results > * + * {
   margin-top: 14px;
 }
@@ -1335,6 +1432,9 @@
   font-size: 20px;
 }
 @media (max-width: 800px) and (orientation: portrait) {
+  .shots {
+    font-size: 16px;
+  }
   .squads {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
@@ -1351,6 +1451,7 @@
     margin: auto;
   }
   .squads h3 span {
+    color: var(--ink);
     font-size: 14px;
   }
   .squads section > div {
@@ -1369,15 +1470,20 @@
     display: flex;
     order: 1;
     grid-column: 1/-1;
-    padding: 14px 18px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 18px calc((100% - var(--cols) * (var(--w) + 12px)) / 2);
     border-radius: 20px;
     background: var(--face);
   }
-  .squads .pc {
-    --w: 42px;
-  }
-  .squads .pc-name {
-    font-size: 18px;
+  .squads {
+    --gap: 12px;
+    --name: 14px;
+    --w: min(
+      calc((100vw - 48px) / var(--cols) - 12px),
+      calc((60 * var(--vh) / var(--lines) - 40px) * 0.7)
+    );
   }
 }
 /* A phone held sideways, such as while casting. */
@@ -1502,11 +1608,39 @@
     margin-bottom: 6px;
     font-size: 17px;
   }
-  .squads .known > div {
-    gap: calc(24px / var(--rows));
+  .squads {
+    --name: 11px;
   }
-  .squads .pc-name {
+  /* Too many cards for a grid, so each name goes beside its card. */
+  .squads.full {
+    --w: calc((56 * var(--vh) - 24px) / var(--rows) * 0.714);
+  }
+  .squads.full .known > div {
+    flex-flow: column;
+    gap: calc(24px / var(--rows));
+    width: auto;
+    max-width: none;
+  }
+  .squads.full .known .pc {
+    display: grid;
+    grid-template-columns: var(--w) minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .squads.full .pc-name {
+    margin: 0;
+    text-align: left;
     font-size: clamp(11px, calc(48 * var(--vh) / var(--rows)), 14px);
+  }
+  .shots {
+    grid-template-columns: repeat(2, auto);
+    gap: 4px 24px;
+    font-size: 14px;
+  }
+  .shots li {
+    grid-template-columns: auto auto auto;
+    justify-content: center;
   }
   .finale {
     gap: 6px;

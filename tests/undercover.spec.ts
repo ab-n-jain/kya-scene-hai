@@ -69,7 +69,7 @@ test.beforeAll(async ({ playwright, baseURL }) => {
       manage: "publish",
       details: {
         ...blank,
-        title: "One Last Party",
+        title: "NYE '27 | One Last Party",
         host: "Riya Kapoor",
         venue: "The Loft",
         city: "Bengaluru",
@@ -221,15 +221,14 @@ test("the host fixes a name, starts, and everyone gets a secret", async ({
         ),
       ),
     ]),
-  ).toEqual(['url("/undercover/name.svg")']);
+  ).toEqual(['url("/undercover/name.webp")']);
   await expect(tv.locator(".pc-name").first()).toHaveText(names[0]);
   await shot(tv, "05-open-names");
-  // The whole deck is there, and works without the kit's fonts.
+  // The whole deck is there.
   for (const suit of ["hearts", "spades", "diamonds", "clubs"])
     for (const rank of "A K Q J 10 9 8 7 6 5 4 3 2".split(" ")) {
-      const card = await host.get(`/undercover/${suit}-${rank}.svg`);
+      const card = await host.get(`/undercover/${suit}-${rank}.webp`);
       expect(card.ok()).toBe(true);
-      expect(await card.text()).not.toContain("<text");
     }
   // No name is cut off or split inside a word.
   expect(
@@ -444,6 +443,9 @@ test("guests investigate, claim and stay in the dark", async ({ browser }) => {
   const board = await tv.locator("body").innerText();
   for (const t of truth) expect(board).not.toContain(t.name);
   expect(board).not.toContain(wanted.title);
+  // Only the first part of the scene's name.
+  expect(board).toContain("NYE '27");
+  expect(board).not.toContain("One Last Party");
   await tv.waitForTimeout(600);
   await shot(tv, "16-tv-live");
   // The whole board fits, also on a smaller TV.
@@ -514,6 +516,12 @@ test("the host checks claims, then runs the whole reveal", async ({
   expect(JSON.stringify(await view(guests[2]))).not.toMatch(/GOAT|Royal|award/);
   const { rows } = await db.query("SELECT results FROM undercover_games");
   const { steps, teams } = rows[0].results;
+  // Every traitor is listed with who they caught.
+  const traitors = steps.find((s) => s.shots);
+  expect(traitors.shots.map((s) => s.by)).toEqual(
+    traitors.agents.map((a) => a.name),
+  );
+  expect(traitors.shots.every((s) => s.hit.length)).toBe(true);
   const kinds = new Set<string>();
   let awards = 0;
   for (let i = 0; i < steps.length; i++) {
@@ -539,6 +547,11 @@ test("the host checks claims, then runs the whole reveal", async ({
     }
     const fresh = !kinds.has(step.kind);
     const lastTeams = step.kind === "teams" && steps[i + 1].kind !== "teams";
+    // A team's cards start face down and turn over.
+    if (step.kind === "teams" && step.shown.length)
+      await expect(tv.locator(".squads .now .pc.turn")).toHaveCount(
+        step.shown.at(-1).agents.length,
+      );
     if (fresh || lastTeams || step.kind === "award") {
       await expect(tv.locator(".stage-full." + step.kind)).toBeVisible();
       if (step.kind === "award") {
@@ -636,8 +649,50 @@ test("the host checks claims, then runs the whole reveal", async ({
       ),
     ).toBeLessThanOrEqual(0);
   }
-  // Reset opens a fresh lobby.
+  // Reset opens a fresh lobby and keeps the results.
+  const before = (await view(guests[0])).results;
   await run({ action: "reset" });
-  expect((await view(guests[0])).phase).toBe("LOBBY");
+  const lobby = await view(guests[0]);
+  expect(lobby.phase).toBe("LOBBY");
+  expect(lobby.results).toBe(null);
+  expect(lobby.past).toHaveLength(1);
+  expect(lobby.past[0].players).toBe(before.players.length);
+  const old = lobby.past[0].id;
+  await mobile.goto(`/invite/${party}/games`);
+  await expect(mobile.getByText("Previous games")).toBeVisible();
+  await expect(mobile.locator(".past li b")).toHaveText("NYE '27");
+  await mobile.locator(".past").scrollIntoViewIfNeeded();
+  await shot(mobile, "32-previous-games");
+  await mobile.getByRole("link", { name: /See results/ }).click();
+  await expect(mobile.getByText("Your night as an agent")).toBeVisible();
+  await expect(mobile.locator(".script")).toHaveText("NYE '27");
+  await shot(mobile, "33-old-results");
+  const file = await view(guests[0], "&past=" + old);
+  expect(file.results).toEqual(before);
+  expect(file.me).toBe(truth[0].id);
+  // Strangers, and other parties, can't read them.
+  const stranger = await browser.newContext();
+  const link = "/api/rsvp/undercover?event=";
+  expect(
+    (await stranger.request.get(link + party + "&past=" + old)).status(),
+  ).toBe(401);
+  expect((await stranger.request.get(link + "nope&past=" + old)).status()).toBe(
+    404,
+  );
+  await stranger.close();
+  // Guests can't delete them. The host can.
+  const erase = { action: "forget", game: old };
+  expect((await post(guests[0], erase)).ok()).toBe(false);
+  expect((await view(guests[0])).past).toHaveLength(1);
+  await remote.reload();
+  await expect(remote.getByText("Previous games")).toBeVisible();
+  await shot(remote, "34-host-previous");
+  await remote.getByRole("button", { name: /Delete results/ }).click();
+  await remote
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete results" })
+    .click();
+  await expect(remote.getByText("Previous games")).toHaveCount(0);
+  expect((await view(guests[0])).past).toEqual([]);
   for (const p of [remote, tv, cast, mobile]) await p.close();
 });

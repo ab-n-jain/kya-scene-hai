@@ -10,12 +10,16 @@ import {
   currentGame,
   enabled,
   finalise,
+  forget,
   guess,
   guestView,
   hostView,
   joinLate,
   moveReveal,
+  pastGame,
+  pastView,
   phaseOf,
+  playedBefore,
   Refused,
   reset,
   setEnd,
@@ -73,6 +77,15 @@ export const GET = (request: Request) =>
     const event = await enabled(party, db);
     if (!event) return fail("Undercover isn't on for this party.", 404);
     const host = await hostOf(party, db);
+    const past = params.get("past");
+    if (past) {
+      const old = await pastGame(party, past, db);
+      const guest = await guestOf(party, db);
+      const me = guest && (await playerOf(old, guest, db));
+      if (!me?.rank && guest?.answer !== "Going" && !host)
+        return fail("Only guests can see these results.", 401);
+      return send(pastView(old, me?.rank ? me : undefined));
+    }
     const game = await currentGame(party, db);
     if (params.has("host"))
       return host
@@ -80,7 +93,12 @@ export const GET = (request: Request) =>
         : fail("Log in as the host of this party.", 401);
     const guest = await guestOf(party, db);
     const me = guest && (await playerOf(game, guest, db));
-    if (!me?.rank && guest?.answer !== "Going" && !host)
+    if (
+      !me?.rank &&
+      guest?.answer !== "Going" &&
+      !host &&
+      !(guest && (await playedBefore(party, guest, db)))
+    )
       return fail("Only guests who are going can play.", 401);
     if (params.has("suspects")) {
       if (!me?.rank) return fail("You're not in this game.", 401);
@@ -134,6 +152,8 @@ async function asHost(game: Row, host: string, data: any, db: Db) {
       return moveReveal(game, data.move, data.version, db);
     case "reset":
       return reset(game, db);
+    case "forget":
+      return forget(game.party, data.game, db);
     case "include": {
       if (data.on !== true) lobby();
       const row = await person();

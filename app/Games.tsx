@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Joystick } from "lucide-react";
-import { Party, Reply } from "./event";
+import { Party, Reply, shortTitle } from "./event";
 import Header, { SuitIcon } from "./Header";
 import { isSuit, suits } from "./suits";
 export default function Games({ party }: { party: Party }) {
@@ -31,7 +31,7 @@ export default function Games({ party }: { party: Party }) {
           <ArrowLeft size={18} />
           Back to the invite
         </a>
-        <div className="script">{party.title}</div>
+        <div className="script">{shortTitle(party.title)}</div>
         <h1>Party games</h1>
         {isSuit(team) && (
           <div className="side">

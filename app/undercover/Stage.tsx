@@ -2,7 +2,7 @@
 import { CSSProperties, ReactNode, useEffect, useState } from "react";
 import { Suit, suitNames, suits } from "../suits";
 import { play, useNow } from "./client";
-import { look } from "./kit";
+import { Icon, look } from "./kit";
 import { Confetti, Counter, Fan, Logo, Pip, PlayingCard } from "./parts";
 import { agentName } from "./rules";
 import type { Step } from "./score";
@@ -149,7 +149,8 @@ function Inside({ step }: { step: Extract<Step, { kind: "inside" }> }) {
           </p>
         </div>
         <p className="late middle" style={{ "--d": "1800ms" } as CSSProperties}>
-          uncovered
+          <Icon name="gun" />
+          <span className="sr">uncovered</span>
         </p>
         <div className="from-right">
           <PlayingCard {...step.to} turn delay={1300} />
@@ -200,7 +201,8 @@ function body(step: Step): ReactNode {
       );
     case "teams": {
       const latest = step.shown.length - 1;
-      const rows = Math.max(...step.sizes);
+      const most = Math.max(...step.sizes);
+      const cols = most < 2 ? 1 : most < 5 ? 2 : most < 10 ? 3 : 4;
       return (
         <>
           <h2 className="title">
@@ -208,7 +210,16 @@ function body(step: Step): ReactNode {
               ? "Meet your teammates."
               : teamCount(step.sizes.length, "secret ")}
           </h2>
-          <div className="squads" style={{ "--rows": rows } as CSSProperties}>
+          <div
+            className={"squads" + (most > 6 ? " full" : "")}
+            style={
+              {
+                "--rows": most,
+                "--cols": cols,
+                "--lines": Math.ceil(most / cols),
+              } as CSSProperties
+            }
+          >
             {step.sizes.map((size, i) => {
               const squad = step.shown[i];
               return (
@@ -222,7 +233,7 @@ function body(step: Step): ReactNode {
                   <h3>
                     {squad ? (
                       <>
-                        <Pip suit={squad.suit} />
+                        <Pip suit={squad.suit} big />
                         <span>{suits[squad.suit].label}</span>
                       </>
                     ) : (
@@ -238,7 +249,7 @@ function body(step: Step): ReactNode {
                           {...(member || { down: true })}
                           turn={i === latest}
                           // The ace, last in line, takes a moment longer.
-                          delay={400 + n * 180 + (n === size - 1 ? 600 : 0)}
+                          delay={600 + n * 260 + (n === size - 1 ? 600 : 0)}
                         />
                       );
                     })}
@@ -271,6 +282,25 @@ function body(step: Step): ReactNode {
                 {f}
               </p>
             ))}
+            {!!step.shots?.length && step.shots.length <= 6 && (
+              <ul className="shots">
+                {step.shots.map((s) => (
+                  <li key={s.by}>
+                    <b>{s.by}</b>
+                    <Icon name="gun" />
+                    <span className="sr"> uncovered </span>
+                    <b>
+                      {s.hit.map((name, i) => (
+                        <span key={i}>
+                          {name}
+                          {i < s.hit.length - 1 && ","}{" "}
+                        </span>
+                      ))}
+                    </b>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </>
       );
@@ -279,7 +309,10 @@ function body(step: Step): ReactNode {
       const one = award.winners.length === 1 && award.winners[0];
       return (
         <>
-          <h2 className="title">{award.title}</h2>
+          <h2 className="title">
+            <Icon name="awards" />
+            {award.title}
+          </h2>
           <p className="sub">{award.line}</p>
           <div
             className={"hand" + (one ? " one" : crowd(award.winners.length))}

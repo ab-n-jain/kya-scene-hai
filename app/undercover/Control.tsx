@@ -10,10 +10,11 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { shortTitle } from "../event";
 import { isSuit, suitNames, suits } from "../suits";
 import { enableSound, useGame } from "./client";
 import type { HostState } from "./game";
-import { Back, Close } from "./kit";
+import { Icon, look } from "./kit";
 import {
   Countdown,
   Fan,
@@ -24,6 +25,7 @@ import {
   Ticker,
   useArt,
 } from "./parts";
+import { PastGames } from "./Past";
 import { Sheet, Top } from "./Play";
 import Stage, { Opening } from "./Stage";
 import { agentName, Outcome, Phase } from "./rules";
@@ -51,7 +53,7 @@ function Board({ state, offset }: { state: HostState; offset: number }) {
   return (
     <main className="board">
       <div>
-        <div className="script">{state.title}</div>
+        <div className="script">{shortTitle(state.title)}</div>
         <h1>
           <Logo />
         </h1>
@@ -451,7 +453,7 @@ export default function Control({ party }: { party: string }) {
                 disabled={off || reveal.at === 1}
                 onClick={() => move("back")}
               >
-                <Back size={19} />
+                <Icon name="back" size={28} />
               </button>
               <button
                 className="round"
@@ -555,7 +557,7 @@ export default function Control({ party }: { party: string }) {
       <Top back="/host" label="My scenes" rules={() => showRules(true)} />
       {lost}
       <main className="uc-main control">
-        <div className="script">{state.title}</div>
+        <div className="script">{shortTitle(state.title)}</div>
         <h1>{phases[phase]}</h1>
         {error && (
           <p role="alert" className="error">
@@ -652,7 +654,7 @@ export default function Control({ party }: { party: string }) {
                       disabled={off}
                       onClick={() => run({ action: "unannounce", id: m.id })}
                     >
-                      <Close size={16} />
+                      <Icon name="close" size={24} />
                     </button>
                   </li>
                 ))}
@@ -784,7 +786,7 @@ export default function Control({ party }: { party: string }) {
                   {suitNames.map((s) => (
                     <div key={s}>
                       <Pip suit={s} />
-                      <b className="num">
+                      <b className="num" style={{ color: look[s].ink }}>
                         {players.filter((p) => p.suit === s).length}
                       </b>
                     </div>
@@ -889,6 +891,28 @@ export default function Control({ party }: { party: string }) {
             </ul>
           </section>
         )}
+        <PastGames
+          party={party}
+          title={state.title}
+          games={state.past}
+          extra={(g, name) => (
+            <button
+              className="link"
+              disabled={off}
+              aria-label={"Delete results from " + name}
+              onClick={() =>
+                ask({
+                  title: "Delete these results?",
+                  text: `Nobody will be able to see the game from ${name} again. You can't undo this.`,
+                  yes: "Delete results",
+                  body: { action: "forget", game: g.id },
+                })
+              }
+            >
+              Delete
+            </button>
+          )}
+        />
         {!lobby && (
           <button
             className="quiet reset"
@@ -896,7 +920,10 @@ export default function Control({ party }: { party: string }) {
             onClick={() =>
               ask({
                 title: "Reset the game?",
-                text: "This ends the current game for everyone and opens a new lobby. Missions, guesses and scores from this game will no longer be shown.",
+                text:
+                  phase === "REVEAL" || phase === "COMPLETED"
+                    ? "This opens a new lobby. Guests can still see this game's results under Previous games."
+                    : "This ends the current game for everyone and opens a new lobby. It has no results yet, so nothing from it will be saved.",
                 yes: "Reset game",
                 body: { action: "reset" },
               })

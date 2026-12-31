@@ -74,6 +74,8 @@ export type Step = { section: string; label: string } & (
       agents: Agent[];
       suits?: Suit[];
       facts: string[];
+      // Who caught which teammates.
+      shots?: { by: string; hit: string[] }[];
     }
   | { kind: "award"; award: Award }
   | { kind: "finalists"; joint: boolean; teams?: Suit[] }
@@ -285,6 +287,7 @@ function betrayals(players: Scored[], guesses: Judged[]): Step[] {
     agents: Agent[],
     facts: string[],
     teams?: Suit[],
+    shots?: { by: string; hit: string[] }[],
   ) =>
     steps.push({
       section,
@@ -295,6 +298,7 @@ function betrayals(players: Scored[], guesses: Judged[]): Step[] {
       agents: agents.map(agent),
       facts,
       suits: teams,
+      shots,
     });
   if (!friendly.length)
     steps.push({
@@ -323,14 +327,14 @@ function betrayals(players: Scored[], guesses: Judged[]): Step[] {
       traitors.length > 1 ? "The Traitors" : "The Traitor",
       "Uncovered the most teammates",
       traitors,
-      traitors.map(
-        (p) =>
-          `${p.name} uncovered ` +
-          friendly
-            .filter((g) => g.accuser === p.id)
-            .map((g) => by.get(g.target)!.name)
-            .join(", "),
-      ),
+      [],
+      undefined,
+      traitors.map((p) => ({
+        by: p.name,
+        hit: friendly
+          .filter((g) => g.accuser === p.id)
+          .map((g) => by.get(g.target)!.name),
+      })),
     );
     const pairs = friendly.filter(
       (g) =>

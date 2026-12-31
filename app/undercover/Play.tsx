@@ -1,21 +1,12 @@
 "use client";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { Lock } from "lucide-react";
 import type { Party } from "../event";
 import Header from "../Header";
 import { useGame } from "./client";
 import type { GuestState } from "./game";
-import {
-  look,
-  Back,
-  Close,
-  Hide,
-  History,
-  House,
-  Investigate,
-  Missions,
-} from "./kit";
+import { Icon, look } from "./kit";
 import { Countdown, Fan, PlayingCard, Rules, Ticker, useArt } from "./parts";
+import { PastGames } from "./Past";
 import Results from "./Results";
 import { agentName, Mission, RULES } from "./rules";
 import { Suit } from "../suits";
@@ -37,7 +28,7 @@ export function Top({
       <Header games={games} />
       <div className="uc-top">
         <a className="back" href={back}>
-          <Back size={18} />
+          <Icon name="back" size={28} />
           {label}
         </a>
         <button className="share" onClick={rules}>
@@ -68,7 +59,7 @@ export function Sheet({
     >
       <article>
         <button className="round close" aria-label="Close" onClick={close}>
-          <Close size={18} />
+          <Icon name="close" size={28} />
         </button>
         <h2>{title}</h2>
         {children}
@@ -198,7 +189,11 @@ export default function Play({ party }: { party: Party }) {
               Your secrets won't stay secret much longer. The host is checking
               the last claims.
             </p>
-            {me.claimed && <p className="chip">Your claim is in</p>}
+            {me.claimed && (
+              <p className="chip">
+                <Icon name="time" size={24} /> Your claim is in
+              </p>
+            )}
           </div>
         ) : tab === "missions" ? (
           <>
@@ -231,7 +226,10 @@ export default function Play({ party }: { party: Party }) {
           <>
             <h1>My guesses</h1>
             {!me.guesses.length && (
-              <p className="muted">You haven't accused anyone yet.</p>
+              <p className="muted empty">
+                <Icon name="investigate" size={96} />
+                You haven't accused anyone yet.
+              </p>
             )}
             <ul className="list">
               {me.guesses.map((g) => (
@@ -241,7 +239,7 @@ export default function Play({ party }: { party: Party }) {
                     <span>{g.mission}</span>
                   </div>
                   <span className="chip">
-                    <Lock size={13} /> Classified
+                    <Icon name="conceal" size={24} /> Classified
                   </span>
                 </li>
               ))}
@@ -268,23 +266,26 @@ export default function Play({ party }: { party: Party }) {
             }
           />
         )}
+        {state && !tabs && (
+          <PastGames party={party.id} title={party.title} games={state.past} />
+        )}
       </main>
       {tabs && (
         <nav className="tabs" aria-label="Game">
           {(
             [
-              ["home", "Home", House],
-              ["missions", "Missions", Missions],
-              ["guess", "Investigate", Investigate],
-              ["history", "History", History],
+              ["home", "Home", "home"],
+              ["missions", "Missions", "mission"],
+              ["guess", "Investigate", "investigate"],
+              ["history", "History", "history"],
             ] as const
-          ).map(([key, label, Icon]) => (
+          ).map(([key, label, icon]) => (
             <button
               key={key}
               aria-current={tab === key ? "page" : undefined}
               onClick={() => go(key)}
             >
-              <Icon size={21} />
+              <Icon name={icon} size={32} />
               {label}
             </button>
           ))}
@@ -464,7 +465,7 @@ function Identity({ me, children }: { me: Me; children?: ReactNode }) {
           <p>{me.mission!.text}</p>
           {children}
           <button className="quiet" onClick={() => show(false)}>
-            <Hide size={18} />
+            <Icon name="conceal" size={32} />
             Hide
           </button>
         </div>

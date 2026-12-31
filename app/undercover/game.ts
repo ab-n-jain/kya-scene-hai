@@ -527,6 +527,53 @@ export async function reset(game: Row, db: Db) {
     game.id,
   );
 }
+// A reset game keeps its results, unless it never got as far as having any.
+const PAST = "party=$1 AND status='ARCHIVED' AND results IS NOT NULL";
+export async function pastGames(party: string, db = database()) {
+  const rows = await db.all(
+    `SELECT id,finalised,results->'teams' teams,jsonb_array_length(results->'players') players FROM undercover_games WHERE ${PAST} ORDER BY finalised DESC`,
+    party,
+  );
+  return rows.map((r) => ({
+    id: r.id as string,
+    at: r.finalised as number,
+    players: Number(r.players),
+    winners: (r.teams as Results["teams"])
+      .filter((t) => t.place === 1)
+      .map((t) => t.suit),
+  }));
+}
+export type PastGame = Awaited<ReturnType<typeof pastGames>>[number];
+export async function pastGame(party: string, id: string, db = database()) {
+  const game = await db.get(
+    `SELECT id,finalised,results FROM undercover_games WHERE ${PAST} AND id=$2`,
+    party,
+    id,
+  );
+  if (!game) throw new Refused("These results aren't here anymore.", 404);
+  return game;
+}
+export const pastView = (game: Row, me?: Row) => ({
+  at: game.finalised as number,
+  me: me?.id as number | undefined,
+  results: outcomeOf(game),
+});
+export type PastState = ReturnType<typeof pastView>;
+// Guests who played keep access to the results, whatever they reply later.
+export const playedBefore = async (party: string, guest: Row, db: Db) =>
+  Boolean(
+    await db.get(
+      `SELECT 1 FROM undercover_players WHERE guest=$2 AND rank IS NOT NULL AND game IN (SELECT id FROM undercover_games WHERE ${PAST})`,
+      party,
+      guest.id,
+    ),
+  );
+export async function forget(party: string, id: unknown, db: Db) {
+  const game = await pastGame(party, String(id), db);
+  for (const table of ["players", "guesses", "activity", "audit"])
+    await db.all(`DELETE FROM undercover_${table} WHERE game=$1`, game.id);
+  await db.all("DELETE FROM undercover_games WHERE id=$1", game.id);
+}
 // Published messages only, newest first.
 async function ticker(game: Row, limit: number, db: Db): Promise<Message[]> {
   const now = Date.now();
@@ -584,11 +631,14 @@ function presentation(game: Row) {
     version: game.version as number,
   };
 }
-const finalResults = (game: Row) => {
-  if (phaseOf(game) !== "COMPLETED") return null;
+function outcomeOf(game: Row) {
   const { players, teams, guesses, awards } = game.results as Results;
   return { players, teams, guesses, awards };
-};
+}
+const finalResults = (game: Row) =>
+  phaseOf(game) === "COMPLETED" ? outcomeOf(game) : null;
+// Not looked up while people play, when every phone asks every few seconds.
+const between = (phase: Phase) => phase === "LOBBY" || phase === "COMPLETED";
 const playerCount = async (game: Row, db: Db) =>
   Number(
     (await db.get(
@@ -651,6 +701,7 @@ export async function guestView(
     ticker: await ticker(game, 8, db),
     reveal: presentation(game),
     results: finalResults(game),
+    past: between(phase) || !playing ? await pastGames(game.party, db) : [],
   };
 }
 export type GuestState = Awaited<ReturnType<typeof guestView>>;
@@ -732,6 +783,7 @@ export async function hostView(game: Row, title: string, db = database()) {
             ...presentation(game)!,
           }
         : null,
+    past: between(phase) ? await pastGames(game.party, db) : [],
   };
 }
 export type HostState = Awaited<ReturnType<typeof hostView>>;

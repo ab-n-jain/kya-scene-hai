@@ -67,11 +67,13 @@ and hides everyone's suit, which becomes their secret team.
    ends, with their own 10 minutes. Nobody can accuse them until they've chosen.
 4. The host checks claims in person, ends gameplay and runs the reveal with one
    **Next** button on the same page. Every phone follows along.
+5. Resetting opens a new lobby. Finished games stay under **Previous games**
+   for guests and the host, until the host deletes them.
 
 How it works:
 
-- The cards in `public/undercover` come from the Undercover UI kit, with the
-  ranks turned into shapes so they need no font. `kit.tsx` has its suits and
+- The cards in `public/undercover` come from the crayon edition of the
+  Undercover UI kit, saved as pictures so they need no font. `kit.tsx` has its suits and
   icons, and `undercover.css` its colours, buttons and rows.
 - `app/undercover/game.ts` holds the rules and decides what each person may
   see. `score.ts` does the scoring, awards and reveal script. `rules.ts` has

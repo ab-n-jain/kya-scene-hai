@@ -299,9 +299,10 @@ test("the lobby shows a count, and the host starts at any time", async ({
   const { steps } = rows[0].results;
   for (let i = 0; i < steps.length; i++) {
     const { reveal } = await (await desk.request.get(url + "&host")).json();
-    await expect(
-      phone.locator(`[data-step="${reveal.version}"]`),
-    ).toBeVisible();
+    // The phone asks for news every 5 seconds until the reveal starts.
+    await expect(phone.locator(`[data-step="${reveal.version}"]`)).toBeVisible({
+      timeout: 12000,
+    });
     if (steps[i].kind === "finalists") {
       await expect(phone.getByText("Three teams.")).toBeVisible();
       await expect(phone.locator(".finalists .pip")).toHaveCount(3);
