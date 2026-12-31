@@ -100,6 +100,8 @@ test("latecomers are dealt in until gameplay ends", async ({
   await page.goto(`/invite/${party}/games`);
   await expect(page.getByText("The game is on.")).toBeVisible();
   await page.screenshot({ path: "test-results/uc-late-1.png" });
+  await page.getByRole("button", { name: /Watch how to play/ }).click();
+  await page.getByRole("button", { name: "Close video" }).click();
   await page.getByRole("button", { name: "Join game" }).click();
   await expect(page.getByText("Time to choose")).toBeVisible();
   const before = (await view(late)).me;
@@ -274,9 +276,14 @@ test("the lobby shows a count, and the host starts at any time", async ({
   expect([state.problems.length, state.sharedNames.length]).toEqual([0, 1]);
   await phone.screenshot({ path: "test-results/uc-lobby-guest.png" });
   // The how-to-play video: small for phones, large for the TV.
+  await phone.getByRole("button", { name: /Watch how to play/ }).click();
+  await phone.getByRole("button", { name: "Close video" }).click();
   await phone.getByRole("button", { name: "Rules" }).click();
   await phone.screenshot({ path: "test-results/uc-rules.png" });
-  await phone.getByRole("button", { name: /Watch the video/ }).click();
+  await phone
+    .getByRole("dialog")
+    .getByRole("button", { name: /Watch how to play/ })
+    .click();
   await desk.getByRole("button", { name: "How to play" }).click();
   for (const [p, size] of [
     [phone, 720],

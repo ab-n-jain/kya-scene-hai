@@ -286,16 +286,23 @@ export function Confetti({
   }, [looks, delay, big]);
   return <canvas ref={canvas} className="confetti" aria-hidden="true" />;
 }
-export function Rules() {
+export function Watch() {
   const [film, showFilm] = useState(false);
+  return (
+    <>
+      <button className="share watch" onClick={() => showFilm(true)}>
+        <Icon name="play" size={28} />
+        Watch how to play (3 min)
+      </button>
+      {film && <Film close={() => showFilm(false)} />}
+    </>
+  );
+}
+export function Rules() {
   return (
     <div className="rules">
       <p className="tag">Trust no one. Not even your teammates.</p>
-      <button className="share watch" onClick={() => showFilm(true)}>
-        <Icon name="play" size={28} />
-        Watch the video (3 min)
-      </button>
-      {film && <Film close={() => showFilm(false)} />}
+      <Watch />
       <h3>
         <Icon name="conceal" size={40} />
         Your identity

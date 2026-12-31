@@ -5,7 +5,15 @@ import Header from "../Header";
 import { useGame } from "./client";
 import type { GuestState } from "./game";
 import { Icon, look } from "./kit";
-import { Countdown, Fan, PlayingCard, Rules, Ticker, useArt } from "./parts";
+import {
+  Countdown,
+  Fan,
+  PlayingCard,
+  Rules,
+  Ticker,
+  Watch,
+  useArt,
+} from "./parts";
 import { PastGames } from "./Past";
 import Results from "./Results";
 import { agentName, Mission, RULES } from "./rules";
@@ -349,7 +357,10 @@ function Lobby({
           Join game
         </button>
       ) : (
-        <p className="muted">Waiting for the host to start.</p>
+        <>
+          <p className="muted">Waiting for the host to start.</p>
+          <Watch />
+        </>
       )}
       {error}
       {state.joined && save && (
@@ -390,6 +401,7 @@ function JoinLate({
           >
             Join game
           </button>
+          <Watch />
         </>
       )}
       {error}

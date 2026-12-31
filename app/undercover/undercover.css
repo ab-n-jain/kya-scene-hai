@@ -339,8 +339,10 @@
     opacity: 0.35;
   }
 }
-.uc .rules .watch {
+.uc .watch {
   width: auto;
+}
+.uc .rules .watch {
   margin-top: 14px;
 }
 
