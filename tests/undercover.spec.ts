@@ -294,25 +294,68 @@ test("missions can be accepted or swapped once, and nothing leaks", async ({
   await page.getByRole("button", { name: /Change mission/ }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Change mission" })
+    .getByRole("button", { name: "Show me another" })
     .click();
+  // Both missions stay on screen until one is taken.
+  const options = page.getByRole("radiogroup").locator("label");
+  await expect(options).toHaveCount(2);
+  const { offer } = (await view(guests[0])).me;
+  expect(offer.id).not.toBe(before.mission.id);
+  await expect(options.first()).toContainText(before.mission.title);
+  await expect(options.last()).toContainText(offer.title);
   await expect(
-    page.getByRole("button", { name: "No changes left" }),
+    page.getByRole("button", { name: /Tap a mission/ }),
   ).toBeDisabled();
-  const after = (await view(guests[0])).me;
-  expect(after.mission.id).not.toBe(before.mission.id);
-  expect([after.rank, after.suit]).toEqual([before.rank, before.suit]);
-  await page.getByRole("button", { name: "Accept mission" }).click();
+  await expect(page.locator(".identity")).not.toContainText(/#\d|Mission \d/);
+  await options.last().click();
+  await page.waitForTimeout(300);
+  await shot(page, "11-choice");
+  // Asking again, or picking something else, changes nothing.
+  await post(guests[0], { action: "swap" });
+  expect((await view(guests[0])).me.offer.id).toBe(offer.id);
+  const other = [1, 2, 3].find(
+    (n) => ![offer.id, before.mission.id].includes(n),
+  );
+  expect(
+    (await post(guests[0], { action: "accept", mission: other })).status(),
+  ).toBe(400);
+  await page.getByRole("button", { name: "Accept this mission" }).click();
   await expect(page.getByText("Assignment accepted")).toBeVisible();
+  const after = (await view(guests[0])).me;
+  expect(after.mission.id).toBe(offer.id);
+  expect(after.offer).toBeUndefined();
+  expect([after.rank, after.suit]).toEqual([before.rank, before.suit]);
   expect((await post(guests[0], { action: "swap" })).status()).toBe(409);
   await page.close();
-  // Everyone else swaps at the same moment, and no two share a mission.
-  const swaps = await Promise.all(
-    guests.slice(1, 20).map((g) => post(g, { action: "swap" })),
-  );
-  expect(swaps.every((r) => r.ok())).toBe(true);
-  const { rows } = await db.query("SELECT mission FROM undercover_players");
-  expect(new Set(rows.map((r) => r.mission)).size).toBe(25);
+  // Everyone else asks at the same moment. The twelve spare missions go on hold,
+  // and the rest are told to wait without losing their change.
+  const rest = guests.slice(1, 20);
+  const swaps = await Promise.all(rest.map((g) => post(g, { action: "swap" })));
+  const lucky = rest.filter((_, i) => swaps[i].ok());
+  const unlucky = rest.filter((_, i) => !swaps[i].ok());
+  expect(lucky).toHaveLength(12);
+  expect(await swaps.find((r) => !r.ok())!.text()).toContain("on hold");
+  const held = async () =>
+    (
+      await db.query("SELECT mission,offer FROM undercover_players")
+    ).rows.flatMap((r) => [r.mission, ...(r.offer ? [r.offer] : [])]);
+  expect(new Set(await held()).size).toBe(37);
+  expect(await held()).toHaveLength(37);
+  // Whichever mission is left behind is free for the next guest.
+  const pair = (await view(lucky[0])).me;
+  const kept = await post(lucky[0], {
+    action: "accept",
+    mission: pair.mission.id,
+  });
+  expect((await kept.json()).me.mission.id).toBe(pair.mission.id);
+  await post(unlucky[0], { action: "swap" });
+  expect((await view(unlucky[0])).me.offer.id).toBe(pair.offer.id);
+  const second = (await view(lucky[1])).me;
+  await post(lucky[1], { action: "accept", mission: second.offer.id });
+  await post(unlucky[1], { action: "swap" });
+  expect((await view(unlucky[1])).me.offer.id).toBe(second.mission.id);
+  expect(new Set(await held()).size).toBe(37);
+  undecided = lucky[2];
   // Accepting early doesn't open the list or guessing early.
   const mine = await view(guests[0]);
   expect(mine.directory).toBeNull();
@@ -336,13 +379,24 @@ type Truth = {
   suit: string;
 };
 const truth: Truth[] = [];
+let undecided: APIRequestContext;
 test("guests investigate, claim and stay in the dark", async ({ browser }) => {
+  const torn = (await view(undecided)).me;
   await wait(11 * 60000);
+  // Out of time, so the first mission stays.
+  const settled = (await view(undecided)).me;
+  expect(settled.mission.id).toBe(torn.mission.id);
+  expect(settled.offer).toBeUndefined();
+  expect(
+    (
+      await post(undecided, { action: "accept", mission: torn.offer.id })
+    ).status(),
+  ).toBe(409);
   const state = await view(guests[24]);
   // Never accepted, so it was accepted for them.
   expect(state.phase).toBe("ACTIVE");
   expect(state.me.accepted).toBe(true);
-  expect(state.directory).toHaveLength(31);
+  expect(state.directory).toHaveLength(37);
   expect((await post(guests[24], { action: "swap" })).status()).toBe(409);
   for (const [i, g] of guests.entries()) {
     const { me } = await view(g);
@@ -359,22 +413,36 @@ test("guests investigate, claim and stay in the dark", async ({ browser }) => {
   await page.getByRole("button", { name: "Reveal your card" }).click();
   await page.waitForTimeout(1200);
   await shot(page, "12-home");
+  await expect(page.locator(".dots img:not(.spent)")).toHaveCount(3);
   await page.getByRole("button", { name: "Missions" }).click();
+  // The list only opens from the search box.
+  const options37 = page.getByRole("listbox").getByRole("option");
+  await expect(options37).toHaveCount(0);
+  await page.getByLabel("Search missions").click();
+  await expect(options37).toHaveCount(37);
   await page.waitForTimeout(300);
   await shot(page, "13-missions");
-  await page.getByRole("button", { name: "Investigate" }).click();
+  await page.getByRole("heading", { name: "Missions" }).click();
+  await expect(options37).toHaveCount(0);
+  await page.getByRole("button", { name: "Guesses" }).click();
   const suspect = page.getByLabel("Suspect");
   await expect(suspect.locator("option")).toHaveCount(25);
   await expect(suspect).not.toContainText(names[0]);
   await suspect.selectOption({ label: names[1] });
   const wanted = state.directory.find((m) => m.id === truth[1].mission);
   await page.getByLabel("Search missions").fill(wanted.title);
-  await page.getByRole("button", { name: "Choose: " + wanted.title }).click();
+  await options37.filter({ hasText: wanted.title }).first().click();
+  await expect(page.locator(".chosen-mission")).toContainText(
+    `${wanted.title} #${wanted.id}`,
+  );
   await page.getByRole("button", { name: "Review accusation" }).click();
   await expect(page.getByRole("dialog")).toContainText(names[1]);
   await shot(page, "14-accuse");
   await page.getByRole("button", { name: "Confirm guess" }).click();
   await expect(page.getByText("Classified")).toBeVisible();
+  // The next accusation is ready above the history.
+  await expect(page.getByLabel("Suspect")).toHaveValue("0");
+  await expect(page.locator(".guesses")).toContainText(`#${wanted.id}`);
   await shot(page, "15-history");
   // 25 guests make every guess they have. Every third one is right.
   const answers = await Promise.all(
@@ -385,7 +453,7 @@ test("guests investigate, claim and stay in the dark", async ({ browser }) => {
         const mission =
           (i + n) % 3 === 0
             ? target.mission
-            : ((target.mission + 6 + (i % 5)) % 31) + 1;
+            : ((target.mission + 6 + (i % 5)) % 37) + 1;
         if (mission === truth[i].mission) {
           made.push([target.id, target.mission]);
         } else made.push([target.id, mission]);
@@ -408,7 +476,7 @@ test("guests investigate, claim and stay in the dark", async ({ browser }) => {
       (await post(who, { action: "guess", target, mission })).status(),
     ).toBeGreaterThanOrEqual(400);
   await refuse(truth[20].id, 5); // A fourth guess
-  await refuse(first[0], (first[1] % 31) + 1); // The same person again
+  await refuse(first[0], (first[1] % 37) + 1); // The same person again
   await refuse(truth[3].id, 5); // Themselves
 
   // 16 claims, some made twice.

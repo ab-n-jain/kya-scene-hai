@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS undercover_players(
   suit TEXT, rank TEXT, mission INTEGER, changes INTEGER NOT NULL DEFAULT 0, accepted DOUBLE PRECISION, late DOUBLE PRECISION,
   claimed DOUBLE PRECISION, outcome TEXT NOT NULL DEFAULT '',
   UNIQUE(game,guest), UNIQUE(game,mission), UNIQUE(game,suit,rank));
+ALTER TABLE undercover_players ADD COLUMN IF NOT EXISTS offer INTEGER;
 CREATE TABLE IF NOT EXISTS undercover_guesses(
   id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, game TEXT NOT NULL, accuser INTEGER NOT NULL,
   target INTEGER NOT NULL, mission INTEGER NOT NULL, at DOUBLE PRECISION NOT NULL, UNIQUE(game,accuser,target));

@@ -216,7 +216,7 @@ async function asGuest(game: Row, data: any, db: Db) {
   if (!me?.rank) throw new Refused("You're not in this game.", 401);
   switch (data.action) {
     case "accept":
-      return accept(game, me, db);
+      return accept(game, me, data.mission, db);
     case "swap":
       return swap(game, me, db);
     case "claim":

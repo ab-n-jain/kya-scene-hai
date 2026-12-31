@@ -621,7 +621,8 @@ export default function Invite({ party }: { party: Party }) {
                 </>
               ) : (
                 <p>
-                  Thanks, {reply.name}. Your reply is saved as "{reply.answer}".
+                  Thanks, <b>{reply.name}</b>. Your reply is saved as "
+                  {reply.answer}".
                 </p>
               )}
               {party.playlist && going && (

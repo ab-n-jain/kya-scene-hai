@@ -105,7 +105,7 @@ export default function Results({
               .filter((p) => p.suit === t.suit)
               .map((p) => (
                 <li key={p.id}>
-                  {p.name} <span className="num">{signed(p.total)}</span>
+                  <b>{p.name}</b> <span className="num">{signed(p.total)}</span>
                 </li>
               ))}
           </ul>
@@ -116,8 +116,8 @@ export default function Results({
         {awards.map((a) => (
           <div key={a.key}>
             <PlayingCard {...a.winners[0]} name={undefined} />
-            <b>{a.title}</b>
-            <span>{a.winners.map((w) => w.name).join(", ")}</span>
+            <h3>{a.title}</h3>
+            <b>{a.winners.map((w) => w.name).join(", ")}</b>
           </div>
         ))}
       </div>
@@ -168,7 +168,11 @@ export default function Results({
       <h2>Who accused whom</h2>
       <label className="pick">
         Player
-        <select value={who} onChange={(e) => setWho(Number(e.target.value))}>
+        <select
+          className="named"
+          value={who}
+          onChange={(e) => setWho(Number(e.target.value))}
+        >
           {[...players]
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((p) => (
@@ -180,12 +184,20 @@ export default function Results({
       </label>
       {[
         {
-          title: `${person.name} accused`,
+          title: (
+            <>
+              <b>{person.name}</b> accused
+            </>
+          ),
           rows: guesses.filter((g) => g.accuser === who),
           other: "target" as const,
         },
         {
-          title: `Accused ${person.name}`,
+          title: (
+            <>
+              Accused <b>{person.name}</b>
+            </>
+          ),
           rows: guesses.filter((g) => g.target === who),
           other: "accuser" as const,
         },

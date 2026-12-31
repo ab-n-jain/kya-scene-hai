@@ -24,6 +24,7 @@ export const art = (name: string) => `/undercover/${name}.webp`;
 export type IconName =
   | "awards"
   | "back"
+  | "chip"
   | "close"
   | "conceal"
   | "gun"
@@ -31,6 +32,7 @@ export type IconName =
   | "home"
   | "investigate"
   | "mission"
+  | "play"
   | "time"
   | "verified";
 // Decoration only. The button or text beside it says what it means.

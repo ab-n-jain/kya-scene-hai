@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import type { Party } from "../event";
 import Header from "../Header";
 import { useGame } from "./client";
@@ -67,7 +67,7 @@ export function Sheet({
     </dialog>
   );
 }
-type Tab = "home" | "missions" | "guess" | "history";
+type Tab = "home" | "missions" | "guesses";
 type Act = (body: object) => Promise<string | undefined>;
 type Me = NonNullable<GuestState["me"]>;
 export default function Play({ party }: { party: Party }) {
@@ -97,7 +97,6 @@ export default function Play({ party }: { party: Party }) {
           started={state.started}
           offset={offset}
           players={state.players}
-          missionCount={state.missionCount}
         />
       </div>
     );
@@ -201,62 +200,43 @@ export default function Play({ party }: { party: Party }) {
             <p className="muted">
               Every mission in the game. Some belong to nobody.
             </p>
-            <Directory
+            <Finder
               missions={state.directory!}
               mine={me.mission!.id}
-              action={me.guessesLeft ? "Make a guess" : undefined}
-              choose={(id) => {
-                pickMission(id);
-                go("guess");
-              }}
+              choose={
+                me.guessesLeft
+                  ? (id) => {
+                      pickMission(id);
+                      go("guesses");
+                    }
+                  : undefined
+              }
             />
+            <p className="muted">
+              {me.guessesLeft
+                ? "Spotted someone at it? Tap their mission to make a guess."
+                : "You're out of guesses, but you can still look."}
+            </p>
           </>
-        ) : tab === "guess" ? (
-          <Accuse
-            url={url}
-            me={me}
-            act={act}
-            online={online}
-            missions={state.directory!}
-            mission={picked}
-            setMission={pickMission}
-            done={() => go("history")}
-          />
-        ) : tab === "history" ? (
+        ) : tab === "guesses" ? (
           <>
-            <h1>My guesses</h1>
-            {!me.guesses.length && (
-              <p className="muted empty">
-                <Icon name="investigate" size={96} />
-                You haven't accused anyone yet.
-              </p>
-            )}
-            <ul className="list">
-              {me.guesses.map((g) => (
-                <li key={g.target}>
-                  <div>
-                    <b>{g.name}</b>
-                    <span>{g.mission}</span>
-                  </div>
-                  <span className="chip">
-                    <Icon name="conceal" size={24} /> Classified
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {!me.guessesLeft && (
-              <p className="muted">
-                You're out of guesses. Now let's see if anyone has figured you
-                out.
-              </p>
-            )}
+            <Accuse
+              url={url}
+              me={me}
+              act={act}
+              online={online}
+              missions={state.directory!}
+              mission={picked}
+              setMission={pickMission}
+            />
+            <Guesses me={me} />
           </>
         ) : (
           <Home
             me={me}
             act={act}
             online={online}
-            guess={() => go("guess")}
+            guess={() => go("guesses")}
             ends={
               state.ends ? (
                 <p className="muted">
@@ -276,8 +256,7 @@ export default function Play({ party }: { party: Party }) {
             [
               ["home", "Home", "home"],
               ["missions", "Missions", "mission"],
-              ["guess", "Investigate", "investigate"],
-              ["history", "History", "history"],
+              ["guesses", "Guesses", "investigate"],
             ] as const
           ).map(([key, label, icon]) => (
             <button
@@ -418,7 +397,16 @@ function JoinLate({
   );
 }
 // Face down until tapped, and again whenever the phone is put away.
-function Identity({ me, children }: { me: Me; children?: ReactNode }) {
+function Identity({
+  me,
+  brief,
+  children,
+}: {
+  me: Me;
+  // Shown in place of the mission.
+  brief?: ReactNode;
+  children?: ReactNode;
+}) {
   const [shown, show] = useState(false);
   useEffect(() => {
     if (!shown) return;
@@ -460,9 +448,12 @@ function Identity({ me, children }: { me: Me; children?: ReactNode }) {
           <p className="alias" style={{ color: look[me.suit as Suit].ink }}>
             {agentName(me.rank, me.suit)}
           </p>
-          <p className="kicker">Mission {me.mission!.id}</p>
-          <h2>{me.mission!.title}</h2>
-          <p>{me.mission!.text}</p>
+          {brief || (
+            <>
+              <h2>{me.mission!.title}</h2>
+              <p>{me.mission!.text}</p>
+            </>
+          )}
           {children}
           <button className="quiet" onClick={() => show(false)}>
             <Icon name="conceal" size={32} />
@@ -488,6 +479,7 @@ function Assignment({
 }) {
   const { off, error, run } = useAct(act, online);
   const [asking, ask] = useState<"swap" | "claim">();
+  const [kept, keep] = useState<number>();
   return (
     <>
       <div className="bar">
@@ -495,8 +487,21 @@ function Assignment({
         <b>{timer}</b>
       </div>
       <h1>{me.accepted ? "Try to act natural." : "Your identity awaits."}</h1>
-      <Identity me={me}>
-        {!me.accepted && (
+      <Identity
+        me={me}
+        brief={
+          me.offer && (
+            <Choice
+              missions={[me.mission!, me.offer]}
+              kept={kept}
+              keep={keep}
+              off={off}
+              accept={() => run({ action: "accept", mission: kept })}
+            />
+          )
+        }
+      >
+        {!me.accepted && !me.offer && (
           <div className="stack">
             <button
               className="primary"
@@ -531,8 +536,8 @@ function Assignment({
       {asking === "swap" && (
         <Sheet title="Change your assignment?" close={() => ask(undefined)}>
           <p>
-            You'll get a different random mission. You can only do this once,
-            and you can't come back to this one.
+            You'll get a second random mission and choose between the two. You
+            can only do this once.
           </p>
           <button
             className="primary"
@@ -542,7 +547,7 @@ function Assignment({
               ask(undefined);
             }}
           >
-            Change mission
+            Show me another
           </button>
         </Sheet>
       )}
@@ -550,6 +555,49 @@ function Assignment({
         <ClaimSheet off={off} run={run} close={() => ask(undefined)} />
       )}
     </>
+  );
+}
+// Both missions are on hold for this guest until they take one.
+function Choice({
+  missions,
+  kept,
+  keep,
+  off,
+  accept,
+}: {
+  missions: Mission[];
+  kept?: number;
+  keep: (id: number) => void;
+  off: boolean;
+  accept: () => void;
+}) {
+  return (
+    <div className="choice">
+      <h2 id="choice">Which one will you take?</h2>
+      <div role="radiogroup" aria-labelledby="choice">
+        {missions.map((m, i) => (
+          <label key={m.id}>
+            <input
+              type="radio"
+              name="mission"
+              checked={kept === m.id}
+              disabled={off}
+              onChange={() => keep(m.id)}
+            />
+            <small>{i ? "New mission" : "First mission"}</small>
+            <b>{m.title}</b>
+            <span>{m.text}</span>
+          </label>
+        ))}
+      </div>
+      <button className="primary" disabled={off || !kept} onClick={accept}>
+        {kept ? "Accept this mission" : "Tap a mission to choose it"}
+      </button>
+      <p className="muted">
+        Both are on hold for you. The one you leave can go to someone else. If
+        time runs out, you keep the first one.
+      </p>
+    </div>
   );
 }
 function Claim({ me, off, ask }: { me: Me; off: boolean; ask: () => void }) {
@@ -616,7 +664,12 @@ function Home({
           aria-label={`${me.guessesLeft} of ${RULES.guesses}`}
         >
           {Array.from({ length: RULES.guesses }, (_, i) => (
-            <i key={i} className={i < me.guessesLeft ? "full" : ""} />
+            <Icon
+              key={i}
+              name="chip"
+              size={36}
+              className={i < me.guessesLeft ? "" : "spent"}
+            />
           ))}
         </span>
       </div>
@@ -632,60 +685,131 @@ function Home({
     </>
   );
 }
-function Directory({
+// A search box that opens the whole list. Typing narrows it down.
+function Finder({
   missions,
   mine,
-  picked,
   choose,
-  action,
+  focus,
 }: {
   missions: Mission[];
   mine: number;
-  picked?: number;
-  choose: (id: number) => void;
-  action?: string;
+  // Without this, the list is only for reading.
+  choose?: (id: number) => void;
+  focus?: boolean;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   const [search, find] = useState("");
+  const [at, setAt] = useState(-1);
   const words = search.trim().toLowerCase();
   const shown = missions.filter((m) =>
-    `${m.id} ${m.title} ${m.text}`.toLowerCase().includes(words),
+    `#${m.id} ${m.title} ${m.text}`.toLowerCase().includes(words),
   );
+  useEffect(() => {
+    if (!open) return;
+    // Leaves the list as much room as possible above the keyboard.
+    box.current?.scrollIntoView({ block: "start" });
+    const away = (e: PointerEvent) =>
+      !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  useEffect(() => {
+    document.getElementById("mission-" + at)?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [at]);
+  const take = (m?: Mission) => {
+    if (!m || m.id === mine || !choose) return;
+    setOpen(false);
+    choose(m.id);
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Escape" || e.key === "Tab") return setOpen(false);
+    if (e.key === "Enter") return take(shown.find((m) => m.id === at));
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step || !shown.length) return;
+    e.preventDefault();
+    setOpen(true);
+    const next = shown.findIndex((m) => m.id === at) + step;
+    setAt(shown[Math.max(0, Math.min(shown.length - 1, next))].id);
+  };
   return (
-    <>
+    <div ref={box} className={"finder" + (open ? " open" : "")}>
       <input
         type="search"
+        role="combobox"
         aria-label="Search missions"
+        aria-expanded={open}
+        aria-controls="mission-list"
+        aria-activedescendant={open && at > 0 ? "mission-" + at : undefined}
         placeholder="Search missions"
+        autoComplete="off"
+        autoFocus={focus}
         value={search}
-        onChange={(e) => find(e.target.value)}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onKeyDown={keys}
+        onChange={(e) => {
+          find(e.target.value);
+          setAt(-1);
+          setOpen(true);
+        }}
       />
-      {!shown.length && <p className="muted">No mission matches that.</p>}
-      <ul className="list missions">
-        {shown.map((m) => (
-          <li key={m.id} className={picked === m.id ? "on" : ""}>
-            <div>
-              <b>
-                <span className="num">{m.id}</span> {m.title}
-              </b>
+      {open && !shown.length && (
+        <p className="muted">No mission matches that.</p>
+      )}
+      {open && (
+        <ul id="mission-list" role="listbox" aria-label="Missions">
+          {shown.map((m) => (
+            <li
+              key={m.id}
+              id={"mission-" + m.id}
+              role="option"
+              aria-selected={at === m.id}
+              aria-disabled={m.id === mine || !choose}
+              onClick={() => take(m)}
+            >
+              <Numbered title={m.title} id={m.id} />
               <span>{m.text}</span>
-              {m.id === mine ? (
-                <em>This one is yours.</em>
-              ) : (
-                action && (
-                  <button
-                    className="link"
-                    aria-label={`${action}: ${m.title}`}
-                    onClick={() => choose(m.id)}
-                  >
-                    {action}
-                  </button>
-                )
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </>
+              {m.id === mine && <em>This one is yours.</em>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+const Numbered = ({ title, id }: { title: string; id: number }) => (
+  <b>
+    {title} <span className="number">#{id}</span>
+  </b>
+);
+function Guesses({ me }: { me: Me }) {
+  return (
+    <section className="guesses">
+      <h2>Your guesses</h2>
+      {me.guesses.length ? (
+        <ul className="list">
+          {me.guesses.map((g) => (
+            <li key={g.target}>
+              <div>
+                <b>{g.name}</b>
+                <span>
+                  {g.mission} <span className="number">#{g.number}</span>
+                </span>
+              </div>
+              <span className="chip">
+                <Icon name="conceal" size={24} /> Classified
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">You haven't accused anyone yet.</p>
+      )}
+    </section>
   );
 }
 function Accuse({
@@ -696,7 +820,6 @@ function Accuse({
   missions,
   mission,
   setMission,
-  done,
 }: {
   url: string;
   me: Me;
@@ -705,7 +828,6 @@ function Accuse({
   missions: Mission[];
   mission?: number;
   setMission: (id?: number) => void;
-  done: () => void;
 }) {
   const { off, error, run } = useAct(act, online);
   const [people, setPeople] = useState<
@@ -714,6 +836,7 @@ function Accuse({
   const [failed, fail] = useState(false);
   const [target, setTarget] = useState(0);
   const [review, setReview] = useState(false);
+  const [again, chooseAgain] = useState(false);
   const left = me.guessesLeft;
   useEffect(() => {
     // Names are only asked for here, while making an accusation.
@@ -726,11 +849,10 @@ function Accuse({
   }, [url, left, online]);
   if (!left)
     return (
-      <div className="middle-page">
-        <PlayingCard down className="tilt" />
+      <>
         <h1>You're out of guesses.</h1>
-        <p>Now let's see if anyone has figured you out.</p>
-      </div>
+        <p className="muted">Now let's see if anyone has figured you out.</p>
+      </>
     );
   const suspect = people?.find((p) => p.id === target);
   const chosen = missions.find((m) => m.id === mission);
@@ -740,6 +862,7 @@ function Accuse({
       <label className="pick">
         Suspect
         <select
+          className={suspect && "named"}
           value={target}
           disabled={!people}
           onChange={(e) => setTarget(Number(e.target.value))}
@@ -762,18 +885,24 @@ function Accuse({
       <h2>What are they up to?</h2>
       {chosen ? (
         <div className="chosen-mission">
-          <b>{chosen.title}</b>
+          <Numbered title={chosen.title} id={chosen.id} />
           <p>{chosen.text}</p>
-          <button className="link" onClick={() => setMission(undefined)}>
+          <button
+            className="link"
+            onClick={() => {
+              chooseAgain(true);
+              setMission(undefined);
+            }}
+          >
             Choose another
           </button>
         </div>
       ) : (
-        <Directory
+        <Finder
           missions={missions}
           mine={me.mission!.id}
           choose={setMission}
-          action="Choose"
+          focus={again}
         />
       )}
       {chosen && (
@@ -791,7 +920,9 @@ function Accuse({
             <dt>Suspect</dt>
             <dd>{suspect.name}</dd>
             <dt>Suspected mission</dt>
-            <dd>{chosen.title}</dd>
+            <dd>
+              <Numbered title={chosen.title} id={chosen.id} />
+            </dd>
           </dl>
           <p>{chosen.text}</p>
           <p className="muted">
@@ -810,8 +941,11 @@ function Accuse({
                   mission: chosen.id,
                 })
               ) {
+                setReview(false);
+                setTarget(0);
+                chooseAgain(false);
                 setMission(undefined);
-                done();
+                scrollTo(0, 0);
               }
             }}
           >

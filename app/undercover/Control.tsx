@@ -25,6 +25,7 @@ import {
   Ticker,
   useArt,
 } from "./parts";
+import Film from "./Film";
 import { PastGames } from "./Past";
 import { Sheet, Top } from "./Play";
 import Stage, { Opening } from "./Stage";
@@ -151,6 +152,7 @@ export default function Control({ party }: { party: string }) {
   const [note, setNote] = useState("");
   const [asking, ask] = useState<Confirm>();
   const [rules, showRules] = useState(false);
+  const [film, showFilm] = useState(false);
   const [renaming, rename] = useState<Person>();
   const [text, setText] = useState("");
   const [filter, setFilter] = useState("waiting");
@@ -358,6 +360,7 @@ export default function Control({ party }: { party: string }) {
     );
   const sheets = (
     <>
+      {film && <Film big close={() => showFilm(false)} />}
       {rules && (
         <Sheet title="How to play" close={() => showRules(false)}>
           <Rules />
@@ -431,7 +434,6 @@ export default function Control({ party }: { party: string }) {
             started={state.started}
             offset={offset}
             players={state.players}
-            missionCount={state.missionCount}
             names={state.names}
           />
         ) : reveal ? (
@@ -511,8 +513,19 @@ export default function Control({ party }: { party: string }) {
                   Begin reveal
                 </button>
               )}
+              {lobby && (
+                <button
+                  className="share"
+                  aria-label="How to play"
+                  onClick={() => showFilm(true)}
+                >
+                  <Icon name="play" size={24} />
+                  <span className="wide">How to play</span>
+                </button>
+              )}
               <button
                 className="share"
+                aria-label="Host controls"
                 onClick={() =>
                   ask({
                     title: "Open host controls?",
@@ -521,7 +534,8 @@ export default function Control({ party }: { party: string }) {
                   })
                 }
               >
-                Host controls
+                <span className="wide">Host controls</span>
+                <span className="narrow">Controls</span>
               </button>
             </>
           )}
@@ -569,9 +583,16 @@ export default function Control({ party }: { party: string }) {
         </p>
         <section className="panel">
           {phase !== "COMPLETED" &&
-            [...state.problems, ...state.warnings].map((p) => (
+            state.problems.map((p) => (
               <p key={p} className="note">
                 {p}
+              </p>
+            ))}
+          {phase !== "COMPLETED" &&
+            state.sharedNames.map((name) => (
+              <p key={name} className="note">
+                More than one player is called <b>{name}</b>. Change one name so
+                guests can tell them apart.
               </p>
             ))}
           {main}
@@ -585,7 +606,6 @@ export default function Control({ party }: { party: string }) {
                     players.length === 1 ? "agent ready" : "agents ready",
                   ],
                   [people.length, "going"],
-                  [state.missionCount, "missions"],
                 ]
               : [
                   [players.length, "players"],
@@ -612,6 +632,10 @@ export default function Control({ party }: { party: string }) {
           <button className="share" onClick={() => view("party")}>
             <MonitorPlay size={18} />
             Switch to party view
+          </button>
+          <button className="share" onClick={() => showFilm(true)}>
+            <Icon name="play" size={24} />
+            Play the how-to-play video
           </button>
         </section>
         {(lobby || live || phase === "VERIFICATION") && (

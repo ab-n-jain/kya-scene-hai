@@ -48,8 +48,8 @@ const total = (
   return scorePlayers(all, judge(all, guesses)).find((p) => p.id === 0)!.total;
 };
 test("scores match every example in the brief", () => {
-  expect(missions).toHaveLength(31);
-  expect(new Set(missions.map((m) => m.title)).size).toBe(31);
+  expect(missions).toHaveLength(37);
+  expect(new Set(missions.map((m) => m.title)).size).toBe(37);
   for (const [outcome, right, wrong, seen, expected] of [
     ["approved", 3, 0, 0, 9],
     ["approved", 3, 0, 1, 7],

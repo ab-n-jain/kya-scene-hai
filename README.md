@@ -62,13 +62,19 @@ and hides everyone's suit, which becomes their secret team.
    names and starts the game whenever they like. Guests in the lobby see how many
    agents are ready, never who, and their phones move on by themselves. For a big screen, cast the phone in **Party view**
    or log in as the host on a TV. Party view shows no secrets.
-3. Everyone gets a rank and one of 31 missions, with 10 minutes to accept it or
-   swap it once. After that, guessing opens. Latecomers can join until gameplay
+3. Everyone gets a rank and a secret mission, with 10 minutes to accept it.
+   Once, they can ask for a second mission and choose between the two. Both stay
+   on hold until then, and the other one goes back. After that, guessing opens. Latecomers can join until gameplay
    ends, with their own 10 minutes. Nobody can accuse them until they've chosen.
 4. The host checks claims in person, ends gameplay and runs the reveal with one
    **Next** button on the same page. Every phone follows along.
 5. Resetting opens a new lobby. Finished games stay under **Previous games**
    for guests and the host, until the host deletes them.
+
+The how-to-play video is in `public/undercover`, at 720p for phones (under
+**Rules**) and 1080p for the host's screen (in party view before the game, and
+in the controls). To replace it, keep the same file names
+and raise `VERSION` in `app/undercover/Film.tsx`, because devices keep a copy.
 
 How it works:
 

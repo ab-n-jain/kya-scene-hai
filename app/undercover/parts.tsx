@@ -1,8 +1,9 @@
 "use client";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Suit, suits } from "../suits";
+import Film from "./Film";
 import { calm, clock, useNow } from "./client";
-import { art, look, star } from "./kit";
+import { art, Icon, look, star } from "./kit";
 import { agentName, Message, ranks } from "./rules";
 export function Pip({
   suit,
@@ -286,29 +287,47 @@ export function Confetti({
   return <canvas ref={canvas} className="confetti" aria-hidden="true" />;
 }
 export function Rules() {
+  const [film, showFilm] = useState(false);
   return (
     <div className="rules">
       <p className="tag">Trust no one. Not even your teammates.</p>
-      <h3>Your identity</h3>
+      <button className="share watch" onClick={() => showFilm(true)}>
+        <Icon name="play" size={28} />
+        Watch the video (3 min)
+      </button>
+      {film && <Film close={() => showFilm(false)} />}
+      <h3>
+        <Icon name="conceal" size={40} />
+        Your identity
+      </h3>
       <ul>
         <li>You belong to one of four secret teams.</li>
         <li>You don't know who your teammates are.</li>
         <li>Keep your suit and your mission secret.</li>
       </ul>
-      <h3>Your mission</h3>
+      <h3>
+        <Icon name="mission" size={40} />
+        Your mission
+      </h3>
       <ul>
         <li>You have 10 minutes to accept it.</li>
-        <li>You can swap it only once.</li>
+        <li>You can ask for a second one, once, and pick between the two.</li>
         <li>Arrived late? You can still join, and get your own 10 minutes.</li>
         <li>Keep proof or a witness ready for the host.</li>
       </ul>
-      <h3>Your investigation</h3>
+      <h3>
+        <Icon name="investigate" size={40} />
+        Your investigation
+      </h3>
       <ul>
         <li>You have three guesses. Name a guest and their mission.</li>
         <li>You can't accuse the same person twice.</li>
         <li>Guesses are final, and you find out at the reveal.</li>
       </ul>
-      <h3>Scoring</h3>
+      <h3>
+        <Icon name="chip" size={40} />
+        Scoring
+      </h3>
       <table>
         <tbody>
           {[
@@ -329,14 +348,20 @@ export function Rules() {
         You only lose points for being uncovered once, however many people work
         you out.
       </p>
-      <h3>Fair play</h3>
+      <h3>
+        <Icon name="verified" size={40} />
+        Fair play
+      </h3>
       <ul>
         <li>Don't share your screen, suit, mission or guesses.</li>
         <li>Respect everyone's boundaries.</li>
         <li>Being in a photo or video is always optional.</li>
         <li>Nobody gets eliminated.</li>
       </ul>
-      <h3>Winning</h3>
+      <h3>
+        <Icon name="awards" size={40} />
+        Winning
+      </h3>
       <p>The team with the highest average score wins.</p>
     </div>
   );

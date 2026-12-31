@@ -126,15 +126,13 @@ test("latecomers are dealt in until gameplay ends", async ({
   await page.getByRole("button", { name: /Change mission/ }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Change mission" })
+    .getByRole("button", { name: "Show me another" })
     .click();
-  await expect(
-    page.getByRole("button", { name: "No changes left" }),
-  ).toBeDisabled();
+  await page.getByRole("radio").last().check();
   await page.waitForTimeout(900);
   await page.screenshot({ path: "test-results/uc-late-2.png" });
-  await page.getByRole("button", { name: "Accept mission" }).click();
-  await expect(page.getByRole("button", { name: "Investigate" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept this mission" }).click();
+  await expect(page.getByRole("button", { name: "Guesses" })).toBeVisible();
   expect((await view(late)).me.mission.id).not.toBe(before.mission.id);
   expect((await post(late, { action: "swap" })).status()).toBe(409);
   expect(await suspects()).toContain("Fashionably Late");
@@ -169,18 +167,20 @@ test("latecomers are dealt in until gameplay ends", async ({
 
   // Two people can't be dealt the same card or mission, even at once.
   const crowd = [];
-  for (let i = 0; i < 25; i++) crowd.push(await arrive("Crowd " + i));
+  for (let i = 0; i < 31; i++) crowd.push(await arrive("Crowd " + i));
   const joined = await Promise.all(
     crowd.map((g) => post(g, { action: "join" })),
   );
-  // 7 were in, and there are 31 missions.
-  expect(joined.filter((r) => r.ok())).toHaveLength(24);
-  expect(await joined.find((r) => !r.ok())!.text()).toContain("31 missions");
+  // 7 were in, and there are 37 missions.
+  expect(joined.filter((r) => r.ok())).toHaveLength(30);
+  expect(await joined.find((r) => !r.ok())!.text()).toContain(
+    "Every mission is taken",
+  );
   const { rows } = await db.query(
     "SELECT suit,rank,mission FROM undercover_players WHERE rank IS NOT NULL",
   );
-  expect(new Set(rows.map((r) => r.mission)).size).toBe(31);
-  expect(new Set(rows.map((r) => r.suit + r.rank)).size).toBe(31);
+  expect(new Set(rows.map((r) => r.mission)).size).toBe(37);
+  expect(new Set(rows.map((r) => r.suit + r.rank)).size).toBe(37);
   // Nobody picked a suit, so the teams stay even.
   const sizes = ["hearts", "spades", "diamonds", "clubs"].map(
     (s) => rows.filter((r) => r.suit === s).length,
@@ -271,8 +271,33 @@ test("the lobby shows a count, and the host starts at any time", async ({
     await expect(desk.getByText(name)).toHaveCount(0);
   }
   const state = await (await desk.request.get(url + "&host")).json();
-  expect([state.problems.length, state.warnings.length]).toEqual([0, 1]);
+  expect([state.problems.length, state.sharedNames.length]).toEqual([0, 1]);
   await phone.screenshot({ path: "test-results/uc-lobby-guest.png" });
+  // The how-to-play video: small for phones, large for the TV.
+  await phone.getByRole("button", { name: "Rules" }).click();
+  await phone.screenshot({ path: "test-results/uc-rules.png" });
+  await phone.getByRole("button", { name: /Watch the video/ }).click();
+  await desk.getByRole("button", { name: "How to play" }).click();
+  for (const [p, size] of [
+    [phone, 720],
+    [desk, 1080],
+  ] as const) {
+    const film = p.getByRole("dialog", { name: "How to play video" });
+    await expect(film.locator("video")).toHaveAttribute("src", /how-to-play/);
+    const src = await film.locator("video").getAttribute("src");
+    expect(src).toContain(`-${size}.mp4`);
+    // Phones only play videos they can ask for in parts.
+    const part = await p.request.get(src!, {
+      headers: { Range: "bytes=0-99" },
+    });
+    expect(part.status()).toBe(206);
+    expect(part.headers()["content-type"]).toBe("video/mp4");
+    expect(part.headers()["cache-control"]).toContain("immutable");
+    await film.getByRole("button", { name: "Close video" }).click();
+    await expect(film).toHaveCount(0);
+  }
+  // Closing it goes back to the rules.
+  await expect(phone.getByText("Trust no one.")).toBeVisible();
   await desk.screenshot({ path: "test-results/uc-lobby-host.png" });
   await desk.getByRole("button", { name: "Host controls" }).click();
   await desk.getByRole("button", { name: "Open controls" }).click();

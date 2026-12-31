@@ -1106,7 +1106,7 @@ export default function Studio() {
                         +91 {g.phone}
                         {g.invitedBy && (
                           <div className="inviter">
-                            Invited by {g.invitedBy}
+                            Invited by <b>{g.invitedBy}</b>
                           </div>
                         )}
                         {(Object.keys(prompts) as Question[]).map((key) => {

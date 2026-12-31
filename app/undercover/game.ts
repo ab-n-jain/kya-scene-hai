@@ -71,13 +71,28 @@ const during = (game: Row, ...phases: Phase[]) => {
 // Whether a player's mission is final. Latecomers choose on their own clock.
 const settled = (game: Row, me: Row, now = Date.now()) =>
   Boolean(me.accepted) || now >= (me.late || game.selection_ends);
+// Missions nobody has. A player choosing between two holds both, and lets go of
+// the second if their time runs out.
+function spareMissions(game: Row, players: Row[]) {
+  const taken = new Set(players.map((p) => p.mission));
+  const held = new Set(
+    players.filter((p) => p.offer && !settled(game, p)).map((p) => p.offer),
+  );
+  const left = (game.missions as Mission[]).filter((m) => !taken.has(m.id));
+  const spare = left.filter((m) => !held.has(m.id));
+  if (!spare.length && left.length)
+    throw new Refused(
+      "Every spare mission is on hold while others choose. Try again in a minute.",
+    );
+  return spare;
+}
 const missionOf = (game: Row, id: number): Mission | undefined =>
   (game.missions as Mission[] | null)?.find((m) => m.id === id);
 // Everyone who is going, and their place in the game if they have one.
 export const roster = (game: Row, db = database()) =>
   db.all(
     `SELECT r.id guest,r.name,r.phone,r.answer,r.suit picked,r.phone=p.owner host,
-      u.id,u.excluded,u.joined,u.seen,u.suit,u.rank,u.mission,u.changes,u.accepted,u.late,u.claimed,u.outcome
+      u.id,u.excluded,u.joined,u.seen,u.suit,u.rank,u.mission,u.changes,u.offer,u.accepted,u.late,u.claimed,u.outcome
      FROM responses r JOIN parties p ON p.id=r.party
      LEFT JOIN undercover_players u ON u.guest=r.id AND u.game=$2
      WHERE r.party=$1 AND (r.answer='Going' OR (u.rank IS NOT NULL)) ORDER BY r.name,r.id`,
@@ -101,7 +116,7 @@ function sharedNames(players: Row[]) {
   const names = players.map((p) => p.name.trim().toLowerCase());
   return [...new Set(names.filter((n, i) => names.indexOf(n) !== i))].map(
     (name) =>
-      `More than one player is called "${players.find((p) => p.name.trim().toLowerCase() === name)!.name}". Change one name so guests can tell them apart.`,
+      players.find((p) => p.name.trim().toLowerCase() === name)!.name as string,
   );
 }
 // Only what makes dealing impossible. Otherwise the host starts whenever they
@@ -112,7 +127,7 @@ export function startProblems(rows: Row[]) {
   if (!players.length) problems.push("Nobody has joined the lobby yet.");
   if (players.length > missions.length)
     problems.push(
-      `Only ${missions.length} people can play. Leave out ${players.length - missions.length}.`,
+      `There aren't enough missions for everyone. Leave out ${players.length - missions.length}.`,
     );
   const sizes = Object.fromEntries(suitNames.map((s) => [s, 0]));
   for (const p of players) if (isSuit(p.picked)) sizes[p.picked]++;
@@ -178,12 +193,9 @@ export async function joinLate(game: Row, guest: number, db: Db) {
   if (!["OPENING", "MISSION_SELECTION", "ACTIVE"].includes(phaseOf(game)))
     throw new Refused("Gameplay has ended. You can still watch the reveal.");
   const players = rows.filter((r) => r.rank);
-  const used = new Set(players.map((p) => p.mission));
-  const spare = (game.missions as Mission[]).filter((m) => !used.has(m.id));
+  const spare = spareMissions(game, players);
   if (!spare.length)
-    throw new Refused(
-      `All ${missions.length} missions are taken. You can still watch.`,
-    );
+    throw new Refused("Every mission is taken. You can still watch.");
   const size = (s: string) => players.filter((p) => p.suit === s).length;
   const least = Math.min(...suitNames.map(size));
   const suit =
@@ -261,37 +273,49 @@ async function report(db: Db, game: Row, me: Row, kind: Kind) {
   );
   return at;
 }
-export async function accept(game: Row, me: Row, db: Db) {
+// After asking for a change, the choice says which of the two to keep.
+export async function accept(game: Row, me: Row, choice: unknown, db: Db) {
   during(game, "MISSION_SELECTION", "ACTIVE");
-  if (me.accepted || settled(game, me)) return;
+  if (settled(game, me)) {
+    if (choice === undefined || choice === me.mission) return;
+    throw new Refused(
+      me.accepted
+        ? "Your mission is already final."
+        : "Time ran out, so you kept your first mission.",
+    );
+  }
+  const mission = choice ?? me.mission;
+  if (mission !== me.mission && (!me.offer || mission !== me.offer))
+    throw new Refused("Choose one of your two missions.", 400);
   await db.all(
-    "UPDATE undercover_players SET accepted=$1 WHERE id=$2",
+    "UPDATE undercover_players SET accepted=$1,mission=$2,offer=NULL WHERE id=$3",
     Date.now(),
+    mission,
     me.id,
   );
-  if (!me.late) await report(db, game, me, "accepted");
+  if (!me.late)
+    await report(db, game, me, mission === me.mission ? "accepted" : "changed");
 }
 export async function swap(game: Row, me: Row, db: Db) {
   during(game, "MISSION_SELECTION", "ACTIVE");
   if (settled(game, me)) throw new Refused("Your mission is already final.");
+  // A double tap.
+  if (me.offer) return;
   if (me.changes >= RULES.changes)
     throw new Refused("You've already changed your mission once.");
-  const used = new Set(
-    (
-      await db.all(
-        "SELECT mission FROM undercover_players WHERE game=$1",
-        game.id,
-      )
-    ).map((r) => r.mission),
+  const spare = spareMissions(
+    game,
+    await db.all(
+      "SELECT mission,offer,accepted,late FROM undercover_players WHERE game=$1 AND rank IS NOT NULL",
+      game.id,
+    ),
   );
-  const spare = (game.missions as Mission[]).filter((m) => !used.has(m.id));
   if (!spare.length) throw new Refused("There are no spare missions left.");
   await db.all(
-    "UPDATE undercover_players SET mission=$1,changes=changes+1 WHERE id=$2",
+    "UPDATE undercover_players SET offer=$1,changes=changes+1 WHERE id=$2",
     spare[randomInt(spare.length)].id,
     me.id,
   );
-  if (!me.late) await report(db, game, me, "changed");
 }
 export async function claim(game: Row, me: Row, db: Db) {
   during(game, "MISSION_SELECTION", "ACTIVE");
@@ -673,7 +697,6 @@ export async function guestView(
     excluded: Boolean(me?.excluded),
     playing,
     players: await playerCount(game, db),
-    missionCount: missions.length,
     // Nothing about the assignment is sent before the opening has finished.
     me:
       playing && phase !== "OPENING"
@@ -682,6 +705,8 @@ export async function guestView(
             rank: me!.rank,
             suit: me!.suit,
             mission: missionOf(game, me!.mission),
+            // The second mission, while they choose between two.
+            offer: me!.offer && !final ? missionOf(game, me!.offer) : undefined,
             accepted: final,
             chooseBy: (me!.late || game.selection_ends) as number,
             changesLeft: RULES.changes - me!.changes,
@@ -690,6 +715,7 @@ export async function guestView(
             guesses: guesses.map((g) => ({
               target: g.target,
               name: g.name,
+              number: g.mission,
               mission: missionOf(game, g.mission)!.title,
             })),
           }
@@ -751,10 +777,9 @@ export async function hostView(game: Row, title: string, db = database()) {
         : null,
     counts: await publicCounts(game, db),
     teams: finalResults(game)?.teams || null,
-    missionCount: missions.length,
     problems: phase === "LOBBY" ? startProblems(rows) : [],
     // Worth fixing, but they don't hold up the game.
-    warnings: sharedNames(
+    sharedNames: sharedNames(
       rows.filter((r) => (phase === "LOBBY" ? isPlaying(r) : r.rank)),
     ),
     guesses: Number(total!.total),

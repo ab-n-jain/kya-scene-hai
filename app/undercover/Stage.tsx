@@ -87,13 +87,11 @@ export function Opening({
   started,
   offset,
   players,
-  missionCount,
   names,
 }: {
   started: number;
   offset: number;
   players: number;
-  missionCount: number;
   names?: string[] | null;
 }) {
   const now = useNow(offset, 200);
@@ -101,7 +99,7 @@ export function Opening({
   const lines = [
     `${players} ${players === 1 ? "player" : "players"}.`,
     "4 secret teams.",
-    `${missionCount} possible missions.`,
+    "1 secret mission each.",
     "3 chances to expose someone.",
     "Trust no one.",
   ];
